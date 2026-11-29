@@ -25,7 +25,9 @@ from app.core.enums import (
 from app.core.utils.time import datetime_now
 from app.modules.recurring_payments.debit import RecurringDebit
 from app.modules.recurring_payments.dto import (
+    GetOwnRecurringPaymentDto,
     ProcessRecurringPaymentDto,
+    RecurringPaymentStateDto,
 )
 from app.modules.recurring_payments.lifecycle import RecurringLifecycle
 from app.modules.recurring_payments.policy import (
@@ -170,13 +172,20 @@ class RecurringCase:
     lifecycle: RecurringLifecycle
     uow: Any
     gateways: Any
-    get_state: GetOwnRecurringPaymentUseCase
+    get_state_use_case: GetOwnRecurringPaymentUseCase
     set_state: SetOwnRecurringPaymentUseCase
     user: Any
     subscription: Any
     source: Any
     provider: FakeYooKassa
     dispatch: RecordingDispatch
+
+    async def get_state(
+        self, actor: Any, subscription_id: int, channel: PurchaseChannel = PurchaseChannel.BOT
+    ) -> RecurringPaymentStateDto:
+        return await self.get_state_use_case(
+            actor, GetOwnRecurringPaymentDto(subscription_id=subscription_id, channel=channel)
+        )
 
 
 async def tick_again(case: RecurringCase, uow) -> None:
@@ -228,6 +237,7 @@ async def manual_renewal(case, transaction_repository, session, uow, *, consent=
                     currency=Currency.RUB,
                     duration_days=30,
                     locale=case.user.language,
+                    channel=PurchaseChannel.BOT,
                 ),
                 channel=PurchaseChannel.BOT,
                 telegram_id=case.user.telegram_id,
@@ -275,6 +285,7 @@ async def paid_order_with_consent(
                     currency=Currency.RUB,
                     duration_days=30,
                     locale=case.user.language,
+                    channel=PurchaseChannel.BOT,
                 ),
                 channel=PurchaseChannel.BOT,
                 telegram_id=case.user.telegram_id,

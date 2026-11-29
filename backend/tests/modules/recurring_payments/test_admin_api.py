@@ -13,7 +13,14 @@ from app.core.config import AppConfig
 from app.core.constants import API_V1
 from app.core.db.models import User
 from app.core.db.uow import UnitOfWork
-from app.core.enums import Locale, PurchaseChannel, Role, SessionAudience, TransactionStatus
+from app.core.enums import (
+    Locale,
+    PaymentGatewayType,
+    PurchaseChannel,
+    Role,
+    SessionAudience,
+    TransactionStatus,
+)
 from app.core.security import create_access_token, hash_password, hash_refresh_token
 from app.modules.auth.dto import CreateSessionDto
 from app.modules.auth.repository import SessionRepository
@@ -92,6 +99,24 @@ async def test_recurring_dashboard_is_available_to_an_owner(client, owner_auth_h
     )
     assert summary.status_code == 200
     assert summary.json()["total"] == 0 and summary.json()["revenue"] == "0"
+
+    assert summary.json()["is_enabled"] is False
+
+
+@pytest.mark.parametrize(
+    ("mode", "enabled"), [("single", False), ("both", True), ("recurring", True)]
+)
+async def test_recurring_summary_says_whether_the_payment_mode_allows_auto_renewal(
+    client, owner_auth_headers, gateway_repository, uow, mode, enabled
+):
+    async with uow:
+        await gateway_repository.update_settings(
+            PaymentGatewayType.YOOKASSA, {"payment_mode": mode}
+        )
+    summary = await client.get(
+        f"{API_V1}/transactions/recurring/summary", headers=owner_auth_headers
+    )
+    assert summary.json()["is_enabled"] is enabled
 
 
 async def test_recurring_dashboard_requires_recurring_permission(

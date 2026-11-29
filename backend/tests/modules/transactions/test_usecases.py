@@ -1926,6 +1926,36 @@ async def test_checkout_records_payment_acceptance(
     assert acceptance.channel is order.channel
 
 
+async def test_checkout_without_auto_renewal_consent_skips_its_terms(
+    create_checkout_use_case: CreateCheckoutUseCase,
+    _active_yookassa: None,
+    legal_repository: LegalRepository,
+    actor: UserDto,
+    plan: PlanDto,
+) -> None:
+    offer_id = await _offer(legal_repository, Locale.EN, "Offer")
+    await legal_repository.add_revision(
+        CreateLegalRevisionDto(
+            kind=LegalDocumentKind.RECURRING_TERMS,
+            locale=Locale.EN,
+            channel=None,
+            title="Terms",
+            body="text",
+            created_by=None,
+        )
+    )
+    await legal_repository.update_document(
+        LegalDocumentKind.RECURRING_TERMS, show_in_bot=True, show_in_cabinet=True
+    )
+
+    await create_checkout_use_case(
+        actor, dataclasses.replace(_checkout_dto(actor, plan), legal_locale=Locale.EN)
+    )
+
+    [acceptance] = await legal_repository.list_acceptances(actor.id)
+    assert acceptance.revision.id == offer_id
+
+
 async def test_checkout_uses_legal_locale_over_user_language(
     create_checkout_use_case: CreateCheckoutUseCase,
     _active_yookassa: None,

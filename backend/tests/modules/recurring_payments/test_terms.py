@@ -1,7 +1,7 @@
 from decimal import Decimal
 from typing import Union
 
-from app.core.enums import Currency, Locale, PurchaseType
+from app.core.enums import Currency, Locale, PurchaseChannel, PurchaseType
 from app.modules.recurring_payments.dto import RecurringTermsTextDto
 from app.modules.recurring_payments.policy import RecurringPolicy, recurring_policy
 from app.modules.recurring_payments.terms import build_recurring_terms
@@ -12,7 +12,7 @@ class _EchoTexts:
         self.calls: list[tuple[Locale, dict[str, Union[str, int]]]] = []
 
     async def render(
-        self, locale: Locale, args: dict[str, Union[str, int]]
+        self, locale: Locale, channel: PurchaseChannel, args: dict[str, Union[str, int]]
     ) -> RecurringTermsTextDto:
         self.calls.append((locale, args))
         return RecurringTermsTextDto(summary=f"summary:{args['amount']}", text=f"text:{args}")
@@ -31,6 +31,7 @@ async def _terms(texts: _EchoTexts, policy: RecurringPolicy):  # type: ignore[no
         currency=Currency.RUB,
         duration_days=30,
         locale=Locale.RU,
+        channel=PurchaseChannel.BOT,
     )
 
 
@@ -41,7 +42,7 @@ async def test_terms_text_comes_from_translation_keys() -> None:
     assert terms.text.startswith("text:")
     locale, args = texts.calls[0]
     assert locale is Locale.RU
-    assert args["retention_days"] == 30 and args["lead_minutes"] == 1440
+    assert args["retention_days"] == 30 and args["lead_hours"] == 24
 
 
 async def test_terms_snapshot_the_policy_they_were_shown_with() -> None:
@@ -58,7 +59,7 @@ async def test_terms_id_changes_with_the_text() -> None:
     first = await _terms(_EchoTexts(), recurring_policy({}))
 
     class _Edited(_EchoTexts):
-        async def render(self, locale, args):  # type: ignore[no-untyped-def]
+        async def render(self, locale, channel, args):  # type: ignore[no-untyped-def]
             return RecurringTermsTextDto(summary="edited", text="edited")
 
     second = await _terms(_Edited(), recurring_policy({}))
@@ -66,11 +67,11 @@ async def test_terms_id_changes_with_the_text() -> None:
 
 
 def test_policy_reads_gateway_settings_and_falls_back_to_defaults() -> None:
-    assert recurring_policy({"recurring_lead_minutes": "60"}).lead_minutes == 60
-    defaults = recurring_policy({"recurring_lead_minutes": ""})
+    assert recurring_policy({"recurring_lead_hours": "1"}).lead_minutes == 60
+    defaults = recurring_policy({"recurring_lead_hours": ""})
     assert defaults.lead_minutes == 1440 and defaults.retry_minutes == 5
     assert defaults.max_overdue_hours == 96 and defaults.notice_lead_minutes == 2880
 
 
 def test_policy_clamps_a_stored_value_outside_its_bounds() -> None:
-    assert recurring_policy({"recurring_lead_minutes": "5000"}).lead_minutes == 1440
+    assert recurring_policy({"recurring_lead_hours": "100"}).lead_minutes == 1440

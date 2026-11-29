@@ -1,6 +1,6 @@
 import type { ParseKeys } from "i18next";
-import { AlertTriangle, Ban, Check, ChevronRight, Clock, Filter, RefreshCw, Repeat, Wallet } from "lucide-react";
-import { useMemo, useState, type ComponentType } from "react";
+import { AlertTriangle, Check, ChevronRight, Filter, Repeat, Wallet } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -12,7 +12,7 @@ import {
 } from "@entities/transactions/recurring-api";
 import { usePermissions } from "@entities/user/use-current-user";
 import { RecurringPaymentDialog } from "@features/recurring-payment-details/RecurringPaymentDialog";
-import { RECURRING_STATE_TONE } from "@features/recurring-payment-details/state-tone";
+import { RECURRING_STATE_ICON, RECURRING_STATE_TONE } from "@features/recurring-payment-details/state-tone";
 import { formatMoney } from "@shared/lib/format";
 import { LoadGate } from "@shared/lib/load-gate";
 import { formatDate, formatDateTime } from "@shared/lib/relative-time";
@@ -28,20 +28,12 @@ import { LoadMoreButton } from "@shared/ui/LoadMoreButton";
 import { SearchField } from "@shared/ui/SearchField";
 import { SelectDropdown } from "@shared/ui/SelectDropdown";
 import { RefetchSpinner, Spinner } from "@shared/ui/Spinner";
-import { LIST_BODY_CLASS, LIST_SCROLL_X_CLASS, PAGE_BAR_CLASS, PAGE_CLASS, PAGE_SCROLL_UNDER_BAR_CLASS, PAGE_TOOLBAR_SEARCH_CLASS } from "@shared/ui/classes";
-import { TransactionsTabs } from "@pages/transactions/TransactionsTabs";
+import { GLASS_LIST_HEAD_CLASS, LIST_BODY_CLASS, LIST_SCROLL_X_CLASS, PAGE_SCROLL_UNDER_BAR_CLASS, PAGE_TOOLBAR_SEARCH_CLASS } from "@shared/ui/classes";
+import { TransactionsFilters } from "@pages/transactions/TransactionsLayout";
 
 const FILTER_DEBOUNCE_MS = 300;
 
 const ROW_GRID_CLASSNAME = "grid grid-cols-[32px_minmax(0,1fr)_96px_minmax(0,1.3fr)_150px_16px] items-center gap-3";
-
-const STATE_ICONS: Record<RecurringState, ComponentType<{ className?: string }>> = {
-  attention: AlertTriangle,
-  pending: Clock,
-  retrying: RefreshCw,
-  enabled: Check,
-  disabled: Ban,
-};
 
 export function RecurringPaymentsPage() {
   const { t, i18n } = useTranslation();
@@ -66,9 +58,8 @@ export function RecurringPaymentsPage() {
   const count = (value: number) => value.toLocaleString(i18n.language);
 
   return (
-    <div data-fills-main className={PAGE_CLASS}>
-      <div className={`${PAGE_BAR_CLASS} flex flex-wrap items-center gap-5 md:flex-nowrap`}>
-        <TransactionsTabs active="recurring" />
+    <>
+      <TransactionsFilters>
         {/* filters share one glass strip beside the tabs */}
         <div className="glass-panel flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-3xl p-1.5 md:flex-nowrap">
           <div className="min-w-40 flex-1 md:w-60 md:flex-none">
@@ -85,7 +76,7 @@ export function RecurringPaymentsPage() {
                 ...RECURRING_STATES.map((value) => ({
                   value,
                   label: t(`transactions.recurring.states.${value}`),
-                  icon: STATE_ICONS[value],
+                  icon: RECURRING_STATE_ICON[value],
                 })),
               ]}
             />
@@ -99,7 +90,7 @@ export function RecurringPaymentsPage() {
             />
           </div>
         </div>
-      </div>
+      </TransactionsFilters>
 
       <div className={`${PAGE_SCROLL_UNDER_BAR_CLASS} flex flex-col gap-5`}>
         <LoadGate>
@@ -119,10 +110,10 @@ export function RecurringPaymentsPage() {
                   icon={AlertTriangle}
                   label={t("transactions.recurring.kpi.attention")}
                   value={count(summary.attention)}
-                  hint={t("transactions.recurring.kpi.inProgress", {
-                    pending: count(summary.pending),
-                    retrying: count(summary.retrying),
-                  })}
+                  hint={`${t("transactions.recurring.kpi.pending", { count: summary.pending })} · ${t(
+                    "transactions.recurring.kpi.retrying",
+                    { count: summary.retrying },
+                  )}`}
                 />
                 <KpiTile
                   panel
@@ -151,64 +142,72 @@ export function RecurringPaymentsPage() {
                 )}
                 {list.kind === "ready" && list.items.length > 0 && (
                   <div className={LIST_SCROLL_X_CLASS}>
-                    <div className={`min-w-[760px] ${LIST_BODY_CLASS}`}>
-                      {list.items.map((item) => {
-                        const Icon = STATE_ICONS[item.state];
-                        const next = nextLabel(item);
-                        return (
-                          <ListRow
-                            key={item.subscription_id}
-                            type="button"
-                            onClick={() => setOpened(item)}
-                            className={ROW_GRID_CLASSNAME}
-                          >
-                            <IconCircle tone={RECURRING_STATE_TONE[item.state]} icon={Icon} />
-                            <span className="min-w-0">
-                              <span className="flex min-w-0 items-center gap-2">
-                                <span className="truncate text-sm font-medium text-foreground">{item.plan_name}</span>
-                                <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                                  #{item.subscription_id}
+                    <div className="min-w-[760px]">
+                      <div className={`${ROW_GRID_CLASSNAME} ${GLASS_LIST_HEAD_CLASS}`}>
+                        <span className="col-span-2">{t("transactions.recurring.columns.subscription")}</span>
+                        <span>{t("transactions.recurring.limit")}</span>
+                        <span>{t("transactions.recurring.columns.state")}</span>
+                        <span className="text-right">{t("transactions.recurring.columns.date")}</span>
+                        <span />
+                      </div>
+                      <div className={LIST_BODY_CLASS}>
+                        {list.items.map((item) => {
+                          const Icon = RECURRING_STATE_ICON[item.state];
+                          const next = nextLabel(item);
+                          return (
+                            <ListRow
+                              key={item.subscription_id}
+                              type="button"
+                              onClick={() => setOpened(item)}
+                              className={ROW_GRID_CLASSNAME}
+                            >
+                              <IconCircle tone={RECURRING_STATE_TONE[item.state]} icon={Icon} />
+                              <span className="min-w-0">
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <span className="truncate text-sm font-medium text-foreground">{item.plan_name}</span>
+                                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                                    #{item.subscription_id}
+                                  </span>
+                                </span>
+                                <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
+                                  <span className="truncate">{item.user_name ?? none}</span>
+                                  <span className="shrink-0 font-mono">#{item.user_id}</span>
                                 </span>
                               </span>
-                              <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
-                                <span className="truncate">{item.user_name ?? none}</span>
-                                <span className="shrink-0 font-mono">#{item.user_id}</span>
+                              <span className="min-w-0">
+                                <span className="text-sm tabular-nums text-foreground">
+                                  {item.amount_limit && item.currency
+                                    ? formatMoney(item.amount_limit, item.currency, i18n.language)
+                                    : none}
+                                </span>
                               </span>
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block text-xs text-muted-foreground">{t("transactions.recurring.limit")}</span>
-                              <span className="text-sm tabular-nums text-foreground">
-                                {item.amount_limit && item.currency
-                                  ? formatMoney(item.amount_limit, item.currency, i18n.language)
-                                  : none}
-                              </span>
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm text-foreground">
-                                {t(`transactions.recurring.states.${item.state}`)}
-                              </span>
-                              <span className="block truncate text-xs text-muted-foreground">
-                                {item.last_error
-                                  ? t(`transactions.recurring.reasons.${item.last_error}` as ParseKeys, {
+                              <span className="min-w-0">
+                                <span className="block truncate text-sm text-foreground">
+                                  {t(`transactions.recurring.states.${item.state}`)}
+                                </span>
+                                {item.last_error && (
+                                  <span className="block truncate text-xs text-muted-foreground">
+                                    {t(`transactions.recurring.reasons.${item.last_error}` as ParseKeys, {
                                       defaultValue: item.last_error,
-                                    })
-                                  : none}
+                                    })}
+                                  </span>
+                                )}
                               </span>
-                            </span>
-                            <span className="min-w-0 text-right">
-                              <span className="block text-xs text-muted-foreground">{t(next.label)}</span>
-                              <span className="text-sm tabular-nums text-foreground">
-                                {next.at === null
-                                  ? none
-                                  : next.withTime
-                                    ? formatDateTime(next.at, i18n.language)
-                                    : formatDate(next.at, i18n.language)}
+                              <span className="min-w-0 text-right">
+                                <span className="block text-xs text-muted-foreground">{t(next.label)}</span>
+                                <span className="text-sm tabular-nums text-foreground">
+                                  {next.at === null
+                                    ? none
+                                    : next.withTime
+                                      ? formatDateTime(next.at, i18n.language)
+                                      : formatDate(next.at, i18n.language)}
+                                </span>
                               </span>
-                            </span>
-                            <ChevronRight className="size-4 text-muted-foreground" />
-                          </ListRow>
-                        );
-                      })}
+                              <ChevronRight className="size-4 text-muted-foreground" />
+                            </ListRow>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 )}
@@ -238,7 +237,7 @@ export function RecurringPaymentsPage() {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 

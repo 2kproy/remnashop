@@ -1,6 +1,7 @@
 from app.modules.recurring_payments.checks import RecurringDebitChecks
 from app.modules.recurring_payments.di import get_recurring_payments_providers
 from app.modules.recurring_payments.dto import (
+    GetOwnRecurringPaymentDto,
     RecurringPaymentStateDto,
     RecurringTermsTextDto,
     SetRecurringPaymentDto,
@@ -21,6 +22,7 @@ from app.modules.recurring_payments.usecases import (
 
 __all__ = [
     "GetCheckoutRecurringTermsUseCase",
+    "GetOwnRecurringPaymentDto",
     "GetOwnRecurringPaymentUseCase",
     "RecurringDebitChecks",
     "RecurringPaymentExhaustedEvent",

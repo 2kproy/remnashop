@@ -37,10 +37,10 @@ def recurring_policy(settings: Mapping[str, Any]) -> RecurringPolicy:
         return min(max(number, low), high)
 
     return RecurringPolicy(
-        lead_minutes=value("recurring_lead_minutes"),
+        lead_minutes=value("recurring_lead_hours") * 60,
         retry_minutes=value("recurring_retry_minutes"),
         max_overdue_hours=value("recurring_max_overdue_hours"),
-        notice_lead_minutes=value("recurring_notice_lead_minutes"),
+        notice_lead_minutes=value("recurring_notice_lead_hours") * 60,
     )
 
 
@@ -117,7 +117,9 @@ _REASON_POLICIES: Final[dict[RecurringReason, ReasonPolicy]] = {
         attention=False,
         block_enable=False,
     ),
-    RecurringReason.ADMIN_CLOSED: ReasonPolicy(RetryKind.NONE, terminal=True, block_enable=False),
+    RecurringReason.ADMIN_CLOSED: ReasonPolicy(
+        RetryKind.NONE, terminal=True, attention=False, block_enable=False
+    ),
     RecurringReason.BANK_DECLINED: _BANK,
     RecurringReason.INSUFFICIENT_FUNDS: _BANK,
     RecurringReason.ISSUER_UNAVAILABLE: _BANK,
@@ -198,13 +200,16 @@ class RecurringState(StrEnum):
     ATTENTION = "attention"
 
 
+# closed on purpose, so the list shows it as off, not as something to fix
+CLOSED_REASONS: Final[frozenset[RecurringReason]] = frozenset({RecurringReason.ADMIN_CLOSED})
+
 _T = TypeVar("_T")
 
 
 def classification_rules(
     *,
     enabled: _T,
-    customer_disabled: _T,
+    closed: _T,
     pending: _T,
     failed: _T,
     attention: _T,
@@ -213,7 +218,7 @@ def classification_rules(
 ) -> tuple[tuple[_T, RecurringState], ...]:
     # The same ordered rules drive SQL filters and the customer-facing state.
     return (
-        (customer_disabled, RecurringState.DISABLED),
+        (closed, RecurringState.DISABLED),
         (attention, RecurringState.ATTENTION),
         (pending, RecurringState.PENDING),
         (combine(enabled, failed), RecurringState.RETRYING),
@@ -241,7 +246,7 @@ def classify(mandate: MandateState) -> RecurringState:
     reason = mandate.last_error
     for matches, state in classification_rules(
         enabled=mandate.enabled,
-        customer_disabled=mandate.customer_disabled,
+        closed=mandate.customer_disabled or reason in CLOSED_REASONS,
         pending=mandate.pending_transaction_id is not None,
         failed=mandate.first_failure_at is not None,
         attention=(reason is not None and reason.policy.attention)

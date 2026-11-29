@@ -261,14 +261,17 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
             order = await self._create_order(
                 actor.id, data, terms, plan, previous_plan, recurring_consent_id=consent_id
             )
-            # paying accepts the offer on either channel; the client's locale only picks
-            # the revision, the customer's language when it sends none
+            # paying accepts the offer on either channel, the auto-renewal terms with their
+            # consent; the client's locale only picks the revision, the customer's language
+            # when it sends none
             await self._legal_recorder.record(
                 user_id=actor.id,
                 channel=data.channel,
                 trigger=LegalAcceptanceTrigger.PAYMENT,
                 locale=data.legal_locale or user.language,
-                kinds=frozenset(LegalDocumentKind),
+                kinds=frozenset(LegalDocumentKind)
+                if consent_id is not None
+                else frozenset(LegalDocumentKind) - {LegalDocumentKind.RECURRING_TERMS},
                 transaction_id=order.id,
                 ip_address=data.client_ip,
             )

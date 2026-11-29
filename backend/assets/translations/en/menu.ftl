@@ -137,6 +137,7 @@ btn-legal =
     .OFFER = Public offer
     .USER_AGREEMENT = User agreement
     .PRIVACY_POLICY = Privacy policy
+    .RECURRING_TERMS = Auto-renewal terms
 
 msg-legal-list = Legal documents. Pick one to read it.
 msg-legal-gate =

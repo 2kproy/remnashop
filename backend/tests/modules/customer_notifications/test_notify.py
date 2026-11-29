@@ -1019,6 +1019,7 @@ async def _subscription_with_mandate(
                 currency=Currency.RUB,
                 duration_days=30,
                 locale=user.language,
+                channel=PurchaseChannel.BOT,
             ),
             channel=PurchaseChannel.BOT,
             telegram_id=user.telegram_id,

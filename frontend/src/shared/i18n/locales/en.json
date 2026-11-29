@@ -1453,7 +1453,8 @@
       "title": "Accepted documents",
       "triggers": {
         "SIGN_UP": "Sign-up",
-        "PAYMENT": "Payment"
+        "PAYMENT": "Payment",
+        "RECURRING_CONSENT": "Auto-renewal turned on"
       },
       "order": "Order #{{id}}"
     }
@@ -1859,10 +1860,10 @@
         "relay_ingress_secret": "Request signing secret (INGRESS_SECRET)",
         "relay_forward_secret": "Notification signing secret (FORWARD_SECRET)",
         "payment_mode": "Payment mode",
-        "recurring_lead_minutes": "Charge before expiry",
+        "recurring_lead_hours": "Charge before expiry",
         "recurring_retry_minutes": "Retry after a provider error",
         "recurring_max_overdue_hours": "Stop retrying after expiry",
-        "recurring_notice_lead_minutes": "Notice before charge"
+        "recurring_notice_lead_hours": "Notice before charge"
       },
       "choices": {
         "payment_mode": {
@@ -1875,10 +1876,10 @@
         "payment_mode": "Auto-renewal"
       },
       "suffixes": {
-        "recurring_lead_minutes": "min",
+        "recurring_lead_hours": "h",
         "recurring_retry_minutes": "min",
         "recurring_max_overdue_hours": "h",
-        "recurring_notice_lead_minutes": "min"
+        "recurring_notice_lead_hours": "h"
       }
     },
     "webPush": {
@@ -2159,7 +2160,8 @@
       "kinds": {
         "OFFER": "Public offer",
         "USER_AGREEMENT": "User agreement",
-        "PRIVACY_POLICY": "Privacy policy"
+        "PRIVACY_POLICY": "Privacy policy",
+        "RECURRING_TERMS": "Auto-renewal terms"
       },
       "tabs": {
         "common": "Common",
@@ -3914,6 +3916,11 @@
       "searchPlaceholder": "Customer or subscription ID",
       "error": "Could not load automatic payments. Try again.",
       "empty": "No automatic payments match this state.",
+      "columns": {
+        "subscription": "Subscription",
+        "state": "State",
+        "date": "Date"
+      },
       "limit": "Limit",
       "states": {
         "enabled": "Enabled",
@@ -3925,15 +3932,17 @@
       "next": {
         "check": "Check",
         "debit": "Next attempt",
-        "expiry": "Subscription until"
+        "expiry": "Paid until"
       },
       "kpi": {
         "enabled": "Switched on",
         "ofTotal": "of {{total}}",
-        "disabled_one": "{{count, number}} switched off by customers",
-        "disabled_other": "{{count, number}} switched off by customers",
+        "disabled_one": "{{count, number}} switched off",
+        "disabled_other": "{{count, number}} switched off",
         "attention": "Need attention",
-        "inProgress": "{{pending}} awaiting payment, {{retrying}} retrying",
+        "pending_one": "{{count, number}} awaiting payment",
+        "pending_other": "{{count, number}} awaiting payment",
+        "retrying": "{{count, number}} retrying",
         "paid": "Paid renewals",
         "failed_one": "{{count, number}} failed attempt",
         "failed_other": "{{count, number}} failed attempts",
@@ -3943,24 +3952,24 @@
       "dialog": {
         "title": "Auto-renewal of subscription #{{id}}",
         "openSubscription": "To subscription",
-        "expiry": "Subscription until",
+        "expiry": "Paid until",
         "expired": "already expired",
         "sections": {
-          "state": "State",
           "payment": "Payment",
           "consent": "Customer consent"
         },
-        "firstFailure_one": "First failure {{date}}, {{count, number}} retry",
-        "firstFailure_other": "First failure {{date}}, {{count, number}} retries",
+        "firstFailureAt": "First failure {{date}}",
+        "retries_one": "{{count, number}} retry",
+        "retries_other": "{{count, number}} retries",
         "order": "Order",
-        "openOrder": "Open",
+        "openOrder": "To order",
         "providerId": "YooKassa ID",
         "submitted": "Sent",
         "nextAttempt": "Next attempt",
         "savedCard": "Card saved",
-        "acceptedAt": "Accepted",
+        "acceptedAt": "Accepted on",
         "revokedAt": "Withdrawn",
-        "termsText": "Text the customer accepted"
+        "termsText": "Consent text"
       },
       "reasons": {
         "customer_disabled": "Auto-renewal was disabled by the customer",

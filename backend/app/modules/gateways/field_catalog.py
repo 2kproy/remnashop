@@ -80,6 +80,9 @@ def _field_spec(key: str, field: FieldInfo) -> GatewayFieldSpec:
     declared = [arg for arg in get_args(field.annotation) if arg is not type(None)]
     kind = _KIND_BY_TYPE[declared[0] if declared else field.annotation]
     default = str(field.default).lower() if kind is GatewayFieldKind.BOOLEAN else ""
+    if key in RECURRING_TIMINGS:
+        # shown as what is in effect while the shop hasn't set its own
+        default = str(RECURRING_TIMINGS[key][0])
     group = extra.get(FIELD_GROUP_KEY)
     required_unless = extra.get(REQUIRED_UNLESS_KEY)
     return GatewayFieldSpec(

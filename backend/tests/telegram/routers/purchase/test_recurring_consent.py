@@ -4,12 +4,13 @@ from unittest.mock import AsyncMock, MagicMock
 from aiogram_dialog.widgets.kbd import Button
 from aiogram_dialog.widgets.text import Format
 
-from app.core.enums import Currency, Locale, PurchaseType
+import app.telegram.routers.purchase.handlers as handlers
+from app.core.enums import Currency, Locale, PurchaseChannel, PurchaseType
 from app.modules.recurring_payments.dto import CheckoutRecurringTermsDto
 from app.modules.recurring_payments.policy import recurring_policy
 from app.modules.recurring_payments.terms import build_recurring_terms
-from app.telegram.routers.purchase.dialog import confirm, recurring_terms
-from app.telegram.routers.purchase.getters import confirm_getter, recurring_terms_getter
+from app.telegram.routers.purchase.dialog import confirm
+from app.telegram.routers.purchase.getters import confirm_getter
 from app.telegram.routers.purchase.handlers import (
     PAYMENT_URL_KEY,
     RECURRING_ACCEPTED_KEY,
@@ -17,6 +18,7 @@ from app.telegram.routers.purchase.handlers import (
     _store_method,
     checkout_data,
     on_recurring_choice,
+    on_recurring_terms,
 )
 from tests.fakes.recurring import ShippedRecurringTermsTexts
 from tests.telegram.routers.purchase.test_getters import _CATALOG, _PRICED, _i18n, _manager
@@ -35,6 +37,7 @@ async def _terms(config, *, amount="500"):
         currency=Currency.RUB,
         duration_days=30,
         locale=Locale.RU,
+        channel=PurchaseChannel.BOT,
     )
 
 
@@ -135,13 +138,26 @@ async def test_method_selection_resets_consent_and_the_old_payment_link(config):
     assert PAYMENT_URL_KEY not in manager.dialog_data
 
 
-async def test_terms_button_displays_the_same_text_without_clearing_consent(config):
+async def _open_terms(manager, monkeypatch):
+    sent = AsyncMock()
+    monkeypatch.setattr(handlers, "send_recurring_terms", sent)
+    await on_recurring_terms.__dishka_orig_func__(
+        AsyncMock(),
+        Button(Format("x"), id="recurring_terms"),
+        manager,
+        list_visible_legal_documents=None,
+        i18n=_i18n(),
+        redis=None,
+    )
+    return sent.await_args.args[5] if sent.await_args else None
+
+
+async def test_terms_button_sends_the_same_text_without_clearing_consent(config, monkeypatch):
     manager = _checkout_manager()
     terms = await _terms(config)
     await _render(manager, terms)
     await _choice(manager)
-    result = await recurring_terms_getter.__dishka_orig_func__(manager, i18n=_i18n())
-    assert result["window_text"] == terms.text
+    assert await _open_terms(manager, monkeypatch) == terms.text
     assert manager.dialog_data[RECURRING_ACCEPTED_KEY] == terms.terms_id
 
 
@@ -152,18 +168,6 @@ async def test_unavailable_recurring_payments_hide_both_buttons_and_clear_consen
     result = await _render(manager, None)
     assert not any(result[key] for key in ("recurring_on", "recurring_off", "recurring_terms"))
     assert not checkout_data(manager).recurring_consent
-
-
-async def test_full_terms_are_rendered_without_a_media_caption(config):
-    terms = await _terms(config)
-    assert terms.text
-    manager = _checkout_manager()
-    await _render(manager, terms)
-    await _choice(manager)
-    data = await recurring_terms_getter.__dishka_orig_func__(manager, i18n=_i18n())
-    assert await recurring_terms.render_media(data, manager) is None
-    text = await recurring_terms.render_text(data, manager)
-    assert text == terms.text and len(text) <= 4096
 
 
 async def test_a_stale_checkbox_cannot_accept_replacement_terms(config):
@@ -200,10 +204,9 @@ async def test_recurring_only_hides_pay_until_the_customer_consents(config):
     ]
 
 
-async def test_terms_can_be_read_without_giving_consent(config):
+async def test_terms_can_be_read_without_giving_consent(config, monkeypatch):
     manager = _checkout_manager()
     terms = await _terms(config)
     await _render(manager, terms)
-    result = await recurring_terms_getter.__dishka_orig_func__(manager, i18n=_i18n())
-    assert result["window_text"] == terms.text
+    assert await _open_terms(manager, monkeypatch) == terms.text
     assert RECURRING_ACCEPTED_KEY not in manager.dialog_data

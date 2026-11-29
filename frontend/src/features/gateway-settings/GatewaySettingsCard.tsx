@@ -345,7 +345,8 @@ export function GatewaySettingsCard({
           ...prev,
           [field.key]: sanitizeFieldValue(field, event.target.value),
         })),
-      placeholder: t("settings.gateways.placeholder"),
+      // only a secret keeps what is stored when left blank; it is never shown
+      placeholder: field.kind === "secret" ? t("settings.gateways.placeholder") : undefined,
       disabled: !canUpdate,
     };
     return (

@@ -80,6 +80,9 @@ export const NotFoundPage = lazy(() =>
 export const OAuthCallbackPage = lazy(() =>
   import("@pages/auth/OAuthCallbackPage").then((m) => ({ default: m.OAuthCallbackPage })),
 );
+export const TransactionsLayout = lazy(() =>
+  import("@pages/transactions/TransactionsLayout").then((m) => ({ default: m.TransactionsLayout })),
+);
 export const TransactionsPage = lazy(() =>
   import("@pages/transactions/TransactionsPage").then((m) => ({ default: m.TransactionsPage })),
 );

@@ -21,7 +21,6 @@ from app.telegram.routers.purchase.getters import (
     method_getter,
     pay_getter,
     plan_getter,
-    recurring_terms_getter,
 )
 from app.telegram.routers.purchase.handlers import (
     on_confirm,
@@ -35,6 +34,7 @@ from app.telegram.routers.purchase.handlers import (
     on_plan_selected,
     on_purchase_start,
     on_recurring_choice,
+    on_recurring_terms,
 )
 from app.telegram.states import MainMenu, Purchase
 
@@ -170,25 +170,16 @@ confirm = Window(
         item_id_getter=lambda item: item["id"],
         items="recurring_choices",
     ),
-    SwitchTo(
+    Button(
         Format("{recurring_terms_text}"),
         style=LabelIcon("recurring_terms_text"),
         id="recurring_terms",
-        state=Purchase.RECURRING_TERMS,
+        on_click=on_recurring_terms,
         when="recurring_terms",
     ),
     parse_mode=ParseMode.HTML,
     state=Purchase.CONFIRM,
     getter=with_window_banner(_BANNER_WINDOW, confirm_getter),
-)
-
-# Keep the full terms independent of Telegram's media-caption limit.
-recurring_terms = Window(
-    Format("{window_text}"),
-    SwitchTo(Format("{back_text}"), id="back", state=Purchase.CONFIRM),
-    parse_mode=ParseMode.HTML,
-    state=Purchase.RECURRING_TERMS,
-    getter=recurring_terms_getter,
 )
 
 pay = Window(
@@ -246,7 +237,6 @@ router = Dialog(
     method,
     email,
     confirm,
-    recurring_terms,
     pay,
     link_choice,
     on_start=on_purchase_start,

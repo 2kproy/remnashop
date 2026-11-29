@@ -83,10 +83,10 @@ def yookassa_recurring_required(values: dict[str, Any]) -> bool:
 
 # auto-renewal timings a shop may tune: default, minimum, maximum
 RECURRING_TIMINGS: Final[dict[str, tuple[int, int, int]]] = {
-    "recurring_lead_minutes": (1440, 0, 1440),
+    "recurring_lead_hours": (24, 0, 24),
     "recurring_retry_minutes": (5, 1, 60),
     "recurring_max_overdue_hours": (96, 1, 168),
-    "recurring_notice_lead_minutes": (2880, 0, 10080),
+    "recurring_notice_lead_hours": (48, 0, 168),
 }
 
 
@@ -121,10 +121,10 @@ class YooKassaSettings(GatewaySettings):
         None, json_schema_extra=_grouped("relay_enabled")
     )
     payment_mode: YooKassaPaymentMode = "single"
-    recurring_lead_minutes: Optional[NumericStr] = _recurring_timing()
+    recurring_lead_hours: Optional[NumericStr] = _recurring_timing()
     recurring_retry_minutes: Optional[NumericStr] = _recurring_timing()
     recurring_max_overdue_hours: Optional[NumericStr] = _recurring_timing()
-    recurring_notice_lead_minutes: Optional[NumericStr] = _recurring_timing()
+    recurring_notice_lead_hours: Optional[NumericStr] = _recurring_timing()
 
     @property
     def splits_channels(self) -> bool:

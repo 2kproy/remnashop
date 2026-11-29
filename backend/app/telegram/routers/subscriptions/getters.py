@@ -8,10 +8,11 @@ from fluentogram import TranslatorHub, TranslatorRunner
 
 from app.core.config import AppConfig
 from app.core.constants import DEVICE_NAME_MAX_LENGTH, USER_KEY
-from app.core.enums import SubscriptionStatus
+from app.core.enums import PurchaseChannel, SubscriptionStatus
 from app.core.exceptions import NotFoundError, ValidationError
 from app.modules.banners import GetBannerForDisplayUseCase
 from app.modules.recurring_payments import (
+    GetOwnRecurringPaymentDto,
     GetOwnRecurringPaymentUseCase,
     RecurringPaymentStateDto,
     RecurringReason,
@@ -263,7 +264,10 @@ async def subscription_card_getter(
         # expired or deleted while the card stayed open
         data["window_text"] = render_window_text(runner, "msg-window-gone")
     else:
-        recurring = await get_own_recurring_payment(user, subscription.id)
+        recurring = await get_own_recurring_payment(
+            user,
+            GetOwnRecurringPaymentDto(subscription_id=subscription.id, channel=PurchaseChannel.BOT),
+        )
         data["auto_renew_on"] = recurring.available and not recurring.enabled
         data["auto_renew_off"] = recurring.can_disable
         data["auto_renew_terms"] = bool(recurring.terms or recurring.accepted_terms)
@@ -479,25 +483,3 @@ device_confirm_delete_all_getter: Final[_Getter] = _confirm_getter(
 device_confirm_reissue_getter: Final[_Getter] = _confirm_getter(
     "msg-menu-devices-confirm-reissue", "menu.device_confirm_reissue"
 )
-
-
-@inject
-async def subscription_recurring_terms_getter(
-    dialog_manager: DialogManager,
-    get_own_recurring_payment: FromDishka[GetOwnRecurringPaymentUseCase],
-    i18n: FromDishka[TranslatorHub],
-    **kwargs: Any,
-) -> dict[str, Any]:
-    user: UserDto = dialog_manager.middleware_data[USER_KEY]
-    runner = get_translator(i18n, user)
-    subscription_id = selected_subscription_id(dialog_manager)
-    terms = None
-    if subscription_id is not None:
-        state = await get_own_recurring_payment(user, subscription_id)
-        terms = (state.terms or state.accepted_terms) if not state.enabled else state.accepted_terms
-    return {
-        "window_text": html.escape(terms.text)
-        if terms
-        else runner.get("ntf-recurring.unavailable"),
-        "back_text": label_with_icon(runner, "btn-back.general"),
-    }

@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 import app.telegram.routers.subscriptions.getters as getters
+import app.telegram.routers.subscriptions.handlers as handlers
 from app.core.constants import USER_KEY
 from app.core.enums import Locale, SubscriptionStatus
 from app.modules.dialogs import catalog
@@ -30,7 +31,6 @@ from app.telegram.routers.subscriptions.getters import (
     _auto_renew_block,
     device_confirm_delete_getter,
     device_getter,
-    subscription_recurring_terms_getter,
 )
 from app.telegram.routers.subscriptions.handlers import SELECTED_HWID_KEY
 from tests.seeded_translations import seeded_fluent_source
@@ -236,6 +236,7 @@ async def test_a_trial_is_not_offered_to_an_owner_of_a_subscription() -> None:
     ],
 )
 async def test_subscription_terms_can_be_read_before_enabling_and_while_paused(
+    monkeypatch,
     enabled,
     current,
     accepted,
@@ -252,10 +253,18 @@ async def test_subscription_terms_can_be_read_before_enabling_and_while_paused(
     )
     hub = MagicMock()
     hub.get_translator_by_locale.return_value = MagicMock(get=lambda key, **kwargs: key)
-    result = await subscription_recurring_terms_getter.__dishka_orig_func__(
-        manager, get_own_recurring_payment=AsyncMock(return_value=state), i18n=hub
+    sent = AsyncMock()
+    monkeypatch.setattr(handlers, "send_recurring_terms", sent)
+    await handlers.on_auto_renew_terms.__dishka_orig_func__(
+        AsyncMock(),
+        MagicMock(),
+        manager,
+        get_own_recurring_payment=AsyncMock(return_value=state),
+        list_visible_legal_documents=None,
+        i18n=hub,
+        redis=None,
     )
-    assert result["window_text"] == expected
+    assert sent.await_args.args[5] == expected
 
 
 def test_retry_notice_shows_the_reason_and_actual_next_attempt():
@@ -311,6 +320,7 @@ async def test_paused_subscription_keeps_the_withdrawal_button(monkeypatch):
         i18n=hub,
         dialog_config_cache=MagicMock(),
         get_own_recurring_payment=AsyncMock(return_value=state),
+        list_visible_legal_documents=None,
     )
     assert result["auto_renew_off"] is True and result["auto_renew_on"] is False
     assert result["auto_renew_text"].text == hub.get_translator_by_locale(Locale.EN.value).get(

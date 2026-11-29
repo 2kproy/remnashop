@@ -459,6 +459,7 @@ async def test_one_day_plan_does_not_charge_again_at_purchase(case, session, uow
             currency=Currency.RUB,
             duration_days=1,
             locale=case.user.language,
+            channel=PurchaseChannel.BOT,
         )
         consent_id = await case.repository.record_consent(
             terms, channel=PurchaseChannel.BOT, telegram_id=case.user.telegram_id
@@ -477,7 +478,7 @@ async def test_one_day_plan_does_not_charge_again_at_purchase(case, session, uow
     await case.worker.system()
     mandate = await case.repository.get(case.subscription.id)
     assert terms.lead_minutes == 720
-    assert "720" in terms.text
+    assert "12 hours" in terms.text
     assert not case.provider.posts
     assert mandate.next_attempt_at == expiry - timedelta(hours=12)
     state = await case.get_state(case.user, case.subscription.id)

@@ -12,7 +12,7 @@ from app.modules.recurring_payments.api.schemas import (
     RecurringPaymentStateResponse,
     SetRecurringPaymentRequest,
 )
-from app.modules.recurring_payments.dto import SetRecurringPaymentDto
+from app.modules.recurring_payments.dto import GetOwnRecurringPaymentDto, SetRecurringPaymentDto
 from app.modules.recurring_payments.usecases import (
     GetCheckoutRecurringTermsUseCase,
     GetOwnRecurringPaymentUseCase,
@@ -35,7 +35,10 @@ async def get_own_recurring_payment(
     use_case: FromDishka[GetOwnRecurringPaymentUseCase],
     actor: UserDto = Depends(get_current_user),
 ) -> RecurringPaymentStateResponse:
-    state = await use_case(actor, subscription_id)
+    state = await use_case(
+        actor,
+        GetOwnRecurringPaymentDto(subscription_id=subscription_id, channel=PurchaseChannel.CABINET),
+    )
     return RecurringPaymentStateResponse.model_validate(state, from_attributes=True)
 
 

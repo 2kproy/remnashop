@@ -2,7 +2,7 @@ from decimal import Decimal
 from hashlib import sha256
 from typing import Final, Optional
 
-from app.core.enums import Currency, Locale, PurchaseType
+from app.core.enums import Currency, Locale, PurchaseChannel, PurchaseType
 from app.modules.recurring_payments.dto import RecurringTerms
 from app.modules.recurring_payments.policy import (
     METHOD_RETENTION_DAYS,
@@ -28,6 +28,7 @@ async def build_recurring_terms(
     currency: Currency,
     duration_days: int,
     locale: Locale,
+    channel: PurchaseChannel,
 ) -> RecurringTerms:
     amount = Decimal(format(amount_limit.normalize(), "f"))
     initial = Decimal(format(initial_amount.normalize(), "f"))
@@ -35,13 +36,14 @@ async def build_recurring_terms(
     lead_minutes = min(policy.lead_minutes, duration_days * 24 * 60 // 2)
     rendered = await texts.render(
         locale,
+        channel,
         {
             "initial": str(initial),
             "amount": str(amount),
             "currency": currency.value,
             "currency_symbol": currency.symbol,
             "days": duration_days,
-            "lead_minutes": lead_minutes,
+            "lead_hours": lead_minutes // 60,
             "retry_hours": ", ".join(str(hour) for hour in RETRY_OFFSETS_HOURS),
             "retry_minutes": policy.retry_minutes,
             "overdue_hours": policy.max_overdue_hours,

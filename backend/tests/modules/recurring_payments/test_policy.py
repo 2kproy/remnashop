@@ -30,6 +30,7 @@ def test_every_reason_has_an_explicit_notification_policy_and_both_translations(
         (False, False, None, None, "payment_status_unknown", RecurringState.ATTENTION),
         (True, False, 1, None, "pending_timeout", RecurringState.ATTENTION),
         (False, True, 1, None, "customer_disabled", RecurringState.DISABLED),
+        (False, False, None, None, "admin_closed", RecurringState.DISABLED),
     ],
 )
 def test_mandate_state_follows_one_ordered_policy(

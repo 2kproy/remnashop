@@ -1,11 +1,17 @@
 from loguru import logger
 
 from app.core.db.uow import UnitOfWork
+from app.core.enums import LegalAcceptanceTrigger, LegalDocumentKind
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ValidationError
 from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
-from app.modules.recurring_payments.dto import RecurringPaymentStateDto, SetRecurringPaymentDto
+from app.modules.legal import LegalAcceptanceRecorder
+from app.modules.recurring_payments.dto import (
+    GetOwnRecurringPaymentDto,
+    RecurringPaymentStateDto,
+    SetRecurringPaymentDto,
+)
 from app.modules.recurring_payments.lifecycle import RecurringLifecycle
 from app.modules.recurring_payments.policy import ConsentChannel
 from app.modules.recurring_payments.repository import RecurringPaymentRepository
@@ -27,18 +33,23 @@ class SetOwnRecurringPaymentUseCase(
         recurring_lifecycle: RecurringLifecycle,
         subscription_repository: SubscriptionRepository,
         get_own_recurring_payment: GetOwnRecurringPaymentUseCase,
+        legal_recorder: LegalAcceptanceRecorder,
         uow: UnitOfWork,
     ) -> None:
         self._recurring = recurring_repository
         self._lifecycle = recurring_lifecycle
         self._subscriptions = subscription_repository
         self._get_state = get_own_recurring_payment
+        self._legal_recorder = legal_recorder
         self._uow = uow
 
     async def _execute(
         self, actor: UserDto, data: SetRecurringPaymentDto
     ) -> RecurringPaymentStateDto:
-        state = await self._get_state(actor, data.subscription_id)
+        query = GetOwnRecurringPaymentDto(
+            subscription_id=data.subscription_id, channel=data.channel
+        )
+        state = await self._get_state(actor, query)
         if data.enabled and not state.available:
             raise ValidationError(
                 "A saved YooKassa payment method is required; pay for the subscription first",
@@ -74,8 +85,17 @@ class SetOwnRecurringPaymentUseCase(
             await self._lifecycle.set_enabled(
                 data.subscription_id, data.enabled, consent_id=consent_id
             )
+            if consent_id is not None and state.terms is not None:
+                await self._legal_recorder.record(
+                    user_id=actor.id,
+                    channel=data.channel,
+                    trigger=LegalAcceptanceTrigger.RECURRING_CONSENT,
+                    locale=state.terms.locale,
+                    kinds=frozenset({LegalDocumentKind.RECURRING_TERMS}),
+                    ip_address=data.client_ip,
+                )
         logger.info(
             f"{actor.log} Set auto-renewal of subscription '{data.subscription_id}' "
             f"to {data.enabled}"
         )
-        return await self._get_state(actor, data.subscription_id)
+        return await self._get_state(actor, query)

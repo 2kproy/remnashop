@@ -70,4 +70,5 @@ class GetCheckoutRecurringTermsUseCase(
             currency=data.currency,
             duration_days=data.duration_days,
             locale=data.legal_locale or user.language,
+            channel=data.channel,
         )

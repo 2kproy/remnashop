@@ -11,12 +11,14 @@ from dishka.integrations.aiogram_dialog import inject
 from fluentogram import TranslatorHub
 from pydantic import EmailStr, TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
+from redis.asyncio import Redis
 
 from app.core.constants import USER_KEY
 from app.core.enums import Currency, PaymentGatewayType, PurchaseChannel, PurchaseType
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AppError
 from app.core.utils.email import normalize_email
+from app.modules.legal import ListVisibleLegalDocumentsUseCase
 from app.modules.settings import GetAccessSettingsUseCase
 from app.modules.subscriptions import (
     CatalogDurationDto,
@@ -43,6 +45,7 @@ from app.telegram.dialogs.context import SELECTED_SUBSCRIPTION_KEY, selected_sub
 from app.telegram.i18n import get_translator
 from app.telegram.notice import answer_notice
 from app.telegram.recurring import consent_callback_id
+from app.telegram.routers.legal.handlers import send_recurring_terms
 from app.telegram.states import MainMenu, Purchase
 
 PAYMENT_URL_KEY: Final[str] = "payment_url"
@@ -231,6 +234,27 @@ def checkout_data(manager: DialogManager) -> CreateCheckoutDto:
         recurring_terms_id=data.get(RECURRING_ACCEPTED_KEY),
         consent_event_id=data.get(RECURRING_EVENT_KEY),
     )
+
+
+@inject
+async def on_recurring_terms(
+    callback: CallbackQuery,
+    widget: Button,
+    dialog_manager: DialogManager,
+    list_visible_legal_documents: FromDishka[ListVisibleLegalDocumentsUseCase],
+    i18n: FromDishka[TranslatorHub],
+    redis: FromDishka[Redis],
+) -> None:
+    user: UserDto = dialog_manager.middleware_data[USER_KEY]
+    runner = get_translator(i18n, user)
+    terms = dialog_manager.dialog_data.get(RECURRING_TERMS_KEY)
+    if not terms:
+        await answer_notice(callback, runner.get("ntf-recurring.unavailable"))
+        return
+    await send_recurring_terms(
+        callback, redis, user, runner, list_visible_legal_documents, terms["text"]
+    )
+    await callback.answer()
 
 
 async def on_recurring_choice(

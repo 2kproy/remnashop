@@ -6,6 +6,7 @@ from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.db.models import RecurringConsent, RecurringPayment, Subscription
 from app.modules.recurring_payments.policy import (
+    CLOSED_REASONS,
     RecurringReason,
     RecurringState,
     classification_rules,
@@ -16,7 +17,10 @@ def recurring_state_expression() -> ColumnElement[str]:
     return case(
         *classification_rules(
             enabled=cast(ColumnElement[bool], RecurringPayment.enabled.is_(True)),
-            customer_disabled=RecurringPayment.customer_disabled.is_(True),
+            closed=or_(
+                RecurringPayment.customer_disabled.is_(True),
+                RecurringPayment.last_error.in_([reason.value for reason in CLOSED_REASONS]),
+            ),
             pending=RecurringPayment.pending_transaction_id.is_not(None),
             failed=RecurringPayment.first_failure_at.is_not(None),
             attention=or_(

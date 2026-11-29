@@ -84,6 +84,7 @@ class RecurringCheckoutConsent:
             currency=data.currency,
             duration_days=data.duration_days,
             locale=data.legal_locale or actor.language,
+            channel=data.channel,
         )
         if not recurring_allowed or data.recurring_terms_id != terms.terms_id:
             raise ConflictError(

@@ -128,3 +128,4 @@ class RecurringPaymentSummaryResponse(ResponseModel):
     failed_renewals: int
     revenue: Decimal
     currency: Currency
+    is_enabled: bool

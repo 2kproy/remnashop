@@ -321,6 +321,7 @@ async def test_staff_rows_are_hidden_without_admins_manage(case, session, uow):
         (True, False, False, True, "insufficient_funds"),
         (True, False, True, False, "pending_timeout"),
         (False, True, True, False, "customer_disabled"),
+        (False, False, False, False, "admin_closed"),
     ],
 )
 async def test_admin_filters_and_totals_use_the_same_state_as_customer_policy(

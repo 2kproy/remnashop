@@ -42,9 +42,9 @@ import { SelectDropdown } from "@shared/ui/SelectDropdown";
 import { RefetchSpinner, Spinner } from "@shared/ui/Spinner";
 import { Badge } from "@shared/ui/Badge";
 import { IconCircle } from "@shared/ui/glass/IconCircle";
-import { GLASS_LIST_HEAD_CLASS, LIST_BODY_CLASS, LIST_SCROLL_X_CLASS, PAGE_BAR_CLASS, PAGE_CLASS, PAGE_SCROLL_UNDER_BAR_CLASS } from "@shared/ui/classes";
+import { GLASS_LIST_HEAD_CLASS, LIST_BODY_CLASS, LIST_SCROLL_X_CLASS, PAGE_SCROLL_UNDER_BAR_CLASS } from "@shared/ui/classes";
 import { ListRow } from "@shared/ui/ListRow";
-import { TransactionsTabs } from "@pages/transactions/TransactionsTabs";
+import { TransactionsFilters } from "@pages/transactions/TransactionsLayout";
 import { allValues } from "@shared/lib/all-values";
 
 const STATUSES = allValues<TransactionStatus>()(["PENDING", "PAID", "FAILED", "CANCELED", "REFUNDED"]);
@@ -164,9 +164,8 @@ function TransactionsListPage() {
       : undefined;
 
   return (
-    <div data-fills-main className={PAGE_CLASS}>
-      <div className={`${PAGE_BAR_CLASS} flex flex-wrap items-center gap-5 md:flex-nowrap`}>
-        <TransactionsTabs active="orders" />
+    <>
+      <TransactionsFilters>
         {/* filters share one glass strip beside the tabs */}
         <div className="glass-panel flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-3xl p-1.5 md:flex-nowrap">
           <div className="min-w-40 flex-1 md:min-w-0">
@@ -245,7 +244,7 @@ function TransactionsListPage() {
             />
           </div>
         </div>
-      </div>
+      </TransactionsFilters>
 
       <div className={`${PAGE_SCROLL_UNDER_BAR_CLASS} flex flex-col gap-5`}>
       <LoadGate>
@@ -445,7 +444,7 @@ function TransactionsListPage() {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 

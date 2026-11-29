@@ -1,7 +1,8 @@
 from typing import Final, Union
 
 from app.core.config import AppConfig
-from app.core.enums import Locale
+from app.core.enums import LegalDocumentKind, Locale, PurchaseChannel
+from app.modules.legal import LegalDocumentTexts
 from app.modules.notifications import NotificationRenderer, NotificationRendererFactory
 from app.modules.recurring_payments import (
     RecurringTermsTextDto,
@@ -15,19 +16,33 @@ _SHIPPED: Final[dict[str, NotificationRenderer]] = {}
 
 
 class RecurringTermsTextRenderer:
-    def __init__(self, renderer_factory: NotificationRendererFactory, config: AppConfig) -> None:
+    def __init__(
+        self,
+        renderer_factory: NotificationRendererFactory,
+        config: AppConfig,
+        legal_document_texts: LegalDocumentTexts,
+    ) -> None:
         self._renderer_factory = renderer_factory
         self._config = config
+        self._legal_document_texts = legal_document_texts
 
     async def render(
-        self, locale: Locale, args: dict[str, Union[str, int]]
+        self, locale: Locale, channel: PurchaseChannel, args: dict[str, Union[str, int]]
     ) -> RecurringTermsTextDto:
         renderer = await self._renderer_factory.build()
         rendered = self._render(renderer, locale, args)
-        if rendered.summary and rendered.text:
+        if not (rendered.summary and rendered.text):
+            # a customer never consents to an empty text, even with the keys deleted
+            rendered = self._render(self._shipped(), locale, args)
+        # the purchase's figures, then the shop's terms document where it shows one
+        document = await self._legal_document_texts.body(
+            LegalDocumentKind.RECURRING_TERMS, channel, locale
+        )
+        if document is None:
             return rendered
-        # a customer never consents to an empty text, even with the keys deleted
-        return self._render(self._shipped(), locale, args)
+        return RecurringTermsTextDto(
+            summary=rendered.summary, text=f"{rendered.text}\n\n{document}"
+        )
 
     @staticmethod
     def _render(

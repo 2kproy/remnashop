@@ -9095,7 +9095,8 @@
       "LegalAcceptanceTrigger": {
         "enum": [
           "SIGN_UP",
-          "PAYMENT"
+          "PAYMENT",
+          "RECURRING_CONSENT"
         ],
         "title": "LegalAcceptanceTrigger",
         "type": "string"
@@ -9163,7 +9164,8 @@
         "enum": [
           "OFFER",
           "USER_AGREEMENT",
-          "PRIVACY_POLICY"
+          "PRIVACY_POLICY",
+          "RECURRING_TERMS"
         ],
         "title": "LegalDocumentKind",
         "type": "string"
@@ -14972,6 +14974,10 @@
             "title": "Failed Renewals",
             "type": "integer"
           },
+          "is_enabled": {
+            "title": "Is Enabled",
+            "type": "boolean"
+          },
           "paid_renewals": {
             "title": "Paid Renewals",
             "type": "integer"
@@ -15003,7 +15009,8 @@
           "paid_renewals",
           "failed_renewals",
           "revenue",
-          "currency"
+          "currency",
+          "is_enabled"
         ],
         "title": "RecurringPaymentSummaryResponse",
         "type": "object"

@@ -110,7 +110,7 @@ async def test_a_manual_payment_without_consent_does_not_restore_withdrawn_autho
 
 
 async def test_a_new_policy_preserves_existing_consent(case):
-    await set_recurring_timings(case, lead_minutes=60)
+    await set_recurring_timings(case, lead_hours=1)
     await case.worker.system()
     state = await case.get_state(case.user, case.subscription.id)
     assert state.enabled and state.last_error is None

@@ -359,6 +359,7 @@ async def _mandate(session, uow, subscription_repository, order) -> tuple[int, i
         currency=Currency.RUB,
         duration_days=30,
         locale=Locale.RU,
+        channel=PurchaseChannel.BOT,
     )
     repository = RecurringPaymentRepository(session)
     async with uow:

@@ -8,11 +8,18 @@ from dishka.integrations.aiogram_dialog import inject
 from fluentogram import TranslatorHub, TranslatorRunner
 
 from app.core.constants import USER_KEY
-from app.core.enums import Currency, DiscountSource, PurchaseChannel, PurchaseType
+from app.core.enums import (
+    Currency,
+    DiscountSource,
+    LegalDocumentKind,
+    PurchaseChannel,
+    PurchaseType,
+)
 from app.core.exceptions import AppError
 from app.modules.legal import ListVisibleLegalDocumentsUseCase
 from app.modules.recurring_payments import (
     GetCheckoutRecurringTermsUseCase,
+    GetOwnRecurringPaymentDto,
     GetOwnRecurringPaymentUseCase,
 )
 from app.modules.subscriptions import (
@@ -337,7 +344,10 @@ async def confirm_getter(
     user: UserDto = dialog_manager.middleware_data[USER_KEY]
     documents = await list_visible_legal_documents.execute(PurchaseChannel.BOT, user.language)
     terms_notice = (
-        TrustedHtml(render_window_text(runner, "frg-purchase-terms-notice")) if documents else ""
+        TrustedHtml(render_window_text(runner, "frg-purchase-terms-notice"))
+        # paying accepts these; the auto-renewal terms only with their own consent
+        if any(d.kind is not LegalDocumentKind.RECURRING_TERMS for d in documents)
+        else ""
     )
     catalog = await list_active_plans(user, catalog_query(dialog_manager))
     plan = selected_plan(catalog, data)
@@ -369,7 +379,9 @@ async def confirm_getter(
         and not accepted
         and not data.get("recurring_required")
     ):
-        current_recurring = await get_own_recurring_payment(user, renewed.id)
+        current_recurring = await get_own_recurring_payment(
+            user, GetOwnRecurringPaymentDto(subscription_id=renewed.id, channel=PurchaseChannel.BOT)
+        )
         if current_recurring.enabled and not current_recurring.customer_disabled:
             key = (
                 "frg-purchase-recurring-plan-change"
@@ -418,21 +430,6 @@ async def confirm_getter(
             if data.get("method_skipped")
             else "btn-purchase.back-method",
         ),
-    }
-
-
-@inject
-async def recurring_terms_getter(
-    dialog_manager: DialogManager, i18n: FromDishka[TranslatorHub], **kwargs: Any
-) -> dict[str, Any]:
-    data = dialog_manager.dialog_data
-    terms = data.get(RECURRING_TERMS_KEY, {})
-    runner = _runner(dialog_manager, i18n)
-    return {
-        "window_text": html.escape(terms["text"])
-        if terms
-        else runner.get("ntf-recurring.unavailable"),
-        "back_text": label_with_icon(runner, "btn-back.general"),
     }
 
 

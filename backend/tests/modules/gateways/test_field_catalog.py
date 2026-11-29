@@ -167,25 +167,23 @@ def test_yookassa_payment_mode_rejects_unknown_choice():
 
 def test_recurring_timing_outside_its_bounds_is_rejected() -> None:
     with pytest.raises(ValidationError) as error:
-        validate_gateway_field_values(
-            PaymentGatewayType.YOOKASSA, {"recurring_lead_minutes": "5000"}
-        )
+        validate_gateway_field_values(PaymentGatewayType.YOOKASSA, {"recurring_lead_hours": "100"})
     assert error.value.code == ErrorCode.GATEWAY_FIELD_OUT_OF_RANGE
 
 
 def test_recurring_timing_within_its_bounds_is_accepted() -> None:
-    validate_gateway_field_values(PaymentGatewayType.YOOKASSA, {"recurring_lead_minutes": "60"})
+    validate_gateway_field_values(PaymentGatewayType.YOOKASSA, {"recurring_lead_hours": "1"})
 
 
 def test_gateway_values_read_back_settings_but_never_secrets() -> None:
     stored = {
         "shop_id": "1000",
         "api_key": "live-secret",
-        "recurring_lead_minutes": "60",
+        "recurring_lead_hours": "1",
         "verify_ip": "false",
     }
     values = gateway_values(PaymentGatewayType.YOOKASSA, stored)
-    assert values["shop_id"] == "1000" and values["recurring_lead_minutes"] == "60"
+    assert values["shop_id"] == "1000" and values["recurring_lead_hours"] == "1"
     # an unset choice reads as its default, a boolean stays in flags
     assert values["payment_mode"] == "single" and "verify_ip" not in values
     assert "live-secret" not in values.values() and "api_key" not in values
@@ -195,9 +193,17 @@ def test_yookassa_recurring_timings_are_hidden_in_single_payment_mode() -> None:
     fields = {f.key: f for f in GATEWAY_FIELD_CATALOG[PaymentGatewayType.YOOKASSA]}
     hidden = {key for key, f in fields.items() if f.hidden_when == ("payment_mode", "single")}
     assert hidden == {
-        "recurring_lead_minutes",
+        "recurring_lead_hours",
         "recurring_retry_minutes",
         "recurring_max_overdue_hours",
-        "recurring_notice_lead_minutes",
+        "recurring_notice_lead_hours",
     }
     assert fields["payment_mode"].hidden_when is None
+
+
+def test_recurring_timings_read_back_their_defaults_until_set() -> None:
+    values = gateway_values(PaymentGatewayType.YOOKASSA, {"recurring_retry_minutes": "10"})
+    assert values["recurring_lead_hours"] == "24"
+    assert values["recurring_notice_lead_hours"] == "48"
+    assert values["recurring_max_overdue_hours"] == "96"
+    assert values["recurring_retry_minutes"] == "10"

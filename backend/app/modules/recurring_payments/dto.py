@@ -139,6 +139,13 @@ class RecurringPaymentStateDto:
 
 
 @dataclass(frozen=True, kw_only=True)
+class GetOwnRecurringPaymentDto:
+    subscription_id: int
+    # picks the terms document's revision
+    channel: PurchaseChannel
+
+
+@dataclass(frozen=True, kw_only=True)
 class SetRecurringPaymentDto:
     subscription_id: int
     enabled: bool
@@ -238,6 +245,8 @@ class RecurringPaymentSummaryDto:
     failed_renewals: int
     revenue: Decimal
     currency: Currency
+    # the shop's payment mode allows auto-renewal; set by the usecase, not the counts query
+    is_enabled: bool = False
 
 
 class RecurringAction(StrEnum):

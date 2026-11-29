@@ -19,6 +19,8 @@ from app.core.enums import (
     TransactionStatus,
 )
 from app.core.utils.time import datetime_now
+from app.modules.legal.recorder import LegalAcceptanceRecorder
+from app.modules.legal.repository import LegalRepository
 from app.modules.plans.dto import (
     CreatePlanDto,
     SetPlanDurationDto,
@@ -50,6 +52,7 @@ from app.modules.transactions.gateways.base import PaymentHttpClient
 from app.modules.transactions.gateways.factory import PaymentGatewayFactory
 from app.modules.transactions.repository import TransactionRepository
 from app.modules.transactions.waitlist_repository import WaitlistRepository
+from app.modules.translations.repository import TranslationRepository
 from app.modules.users.dto import CreateUserDto
 from app.modules.users.repository import UserRepository
 from tests.fakes.dispatch import RecordingDispatch
@@ -174,6 +177,7 @@ async def case(
                 currency=Currency.RUB,
                 duration_days=30,
                 locale=user.language,
+                channel=PurchaseChannel.BOT,
             ),
             channel=PurchaseChannel.BOT,
             telegram_id=user.telegram_id,
@@ -283,7 +287,12 @@ async def case(
             gateway_repository,
             get_state,
             SetOwnRecurringPaymentUseCase(
-                repository, lifecycle, subscription_repository, get_state, uow
+                repository,
+                lifecycle,
+                subscription_repository,
+                get_state,
+                LegalAcceptanceRecorder(LegalRepository(session), TranslationRepository(session)),
+                uow,
             ),
             user,
             subscription,

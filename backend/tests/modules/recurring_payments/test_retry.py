@@ -312,7 +312,7 @@ async def test_runtime_timing_changes_do_not_replace_the_accepted_charge_policy(
     original = await case.repository.get(case.subscription.id)
     accepted = await case.repository.consent_terms(original.consent_id)
     assert accepted.lead_minutes == 1440
-    await set_recurring_timings(case, lead_minutes=60, retry_minutes=1, max_overdue_hours=1)
+    await set_recurring_timings(case, lead_hours=1, retry_minutes=1, max_overdue_hours=1)
     expiry = datetime_now() + timedelta(hours=12)
     async with uow:
         await session.execute(

@@ -111,7 +111,7 @@ async def test_new_charges_are_enqueued_before_polls_with_independent_batch_limi
     monkeypatch.setattr(enqueue_module, "DEBIT_BATCH_SIZE", 2)
     monkeypatch.setattr(enqueue_module, "POLL_BATCH_SIZE", 3)
     gateway_repository = MagicMock(
-        get_raw_settings=AsyncMock(return_value={"recurring_notice_lead_minutes": "0"})
+        get_raw_settings=AsyncMock(return_value={"recurring_notice_lead_hours": "0"})
     )
     repository = MagicMock(list_due=AsyncMock(side_effect=[[11, 12], [21, 22, 23]]))
     queue = RecordingDispatch()

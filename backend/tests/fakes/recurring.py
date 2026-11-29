@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import AppConfig
 from app.core.db.uow import UnitOfWork
-from app.core.enums import Locale
+from app.core.enums import Locale, PurchaseChannel
 from app.core.outbox_event_publisher import OutboxEventPublisher
 from app.modules.notifications import NotificationRenderer
 from app.modules.recurring_payments.checkout import RecurringCheckoutConsent
@@ -31,10 +31,10 @@ async def fulfil(session: AsyncSession, order_id: int, subscription_id: int) -> 
 
 
 class ShippedRecurringTermsTexts:
-    """RecurringTermsTexts over the shipped notifications.ftl files."""
+    """RecurringTermsTexts over the shipped notifications.ftl files, no terms document."""
 
     async def render(
-        self, locale: Locale, args: dict[str, Union[str, int]]
+        self, locale: Locale, channel: PurchaseChannel, args: dict[str, Union[str, int]]
     ) -> RecurringTermsTextDto:
         renderer = NotificationRenderer(
             {

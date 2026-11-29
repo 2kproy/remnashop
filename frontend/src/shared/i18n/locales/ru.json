@@ -1537,7 +1537,8 @@
       "title": "Принятые документы",
       "triggers": {
         "SIGN_UP": "Регистрация",
-        "PAYMENT": "Оплата"
+        "PAYMENT": "Оплата",
+        "RECURRING_CONSENT": "Включение автопродления"
       },
       "order": "Заказ #{{id}}"
     }
@@ -1943,10 +1944,10 @@
         "relay_ingress_secret": "Секрет подписи запросов (INGRESS_SECRET)",
         "relay_forward_secret": "Секрет подписи уведомлений (FORWARD_SECRET)",
         "payment_mode": "Режим оплаты",
-        "recurring_lead_minutes": "Списание до окончания",
+        "recurring_lead_hours": "Списание до окончания",
         "recurring_retry_minutes": "Повтор после сбоя кассы",
         "recurring_max_overdue_hours": "Окно повторов после окончания",
-        "recurring_notice_lead_minutes": "Уведомление до списания"
+        "recurring_notice_lead_hours": "Уведомление до списания"
       },
       "choices": {
         "payment_mode": {
@@ -1959,10 +1960,10 @@
         "payment_mode": "Автопродление"
       },
       "suffixes": {
-        "recurring_lead_minutes": "мин",
+        "recurring_lead_hours": "ч",
         "recurring_retry_minutes": "мин",
         "recurring_max_overdue_hours": "ч",
-        "recurring_notice_lead_minutes": "мин"
+        "recurring_notice_lead_hours": "ч"
       }
     },
     "webPush": {
@@ -2245,7 +2246,8 @@
       "kinds": {
         "OFFER": "Публичная оферта",
         "USER_AGREEMENT": "Пользовательское соглашение",
-        "PRIVACY_POLICY": "Политика конфиденциальности"
+        "PRIVACY_POLICY": "Политика конфиденциальности",
+        "RECURRING_TERMS": "Условия автоплатежей"
       },
       "tabs": {
         "common": "Общий",
@@ -4024,6 +4026,11 @@
       "searchPlaceholder": "Клиент или ID подписки",
       "error": "Не удалось загрузить автоплатежи. Повторите запрос.",
       "empty": "Автоплатежей с выбранным состоянием нет.",
+      "columns": {
+        "subscription": "Подписка",
+        "state": "Состояние",
+        "date": "Дата"
+      },
       "limit": "Предел",
       "states": {
         "enabled": "Включено",
@@ -4035,17 +4042,21 @@
       "next": {
         "check": "Проверка",
         "debit": "Следующая попытка",
-        "expiry": "Подписка до"
+        "expiry": "Оплачено до"
       },
       "kpi": {
         "enabled": "Включено",
         "ofTotal": "из {{total}}",
-        "disabled_one": "{{count, number}} отключил клиент",
-        "disabled_few": "{{count, number}} отключили клиенты",
-        "disabled_many": "{{count, number}} отключили клиенты",
-        "disabled_other": "{{count, number}} отключили клиенты",
+        "disabled_one": "{{count, number}} отключён",
+        "disabled_few": "{{count, number}} отключены",
+        "disabled_many": "{{count, number}} отключено",
+        "disabled_other": "{{count, number}} отключены",
         "attention": "Требуют внимания",
-        "inProgress": "Ожидают оплату: {{pending}}, в повторах: {{retrying}}",
+        "pending_one": "{{count, number}} ждёт оплаты",
+        "pending_few": "{{count, number}} ждут оплаты",
+        "pending_many": "{{count, number}} ждут оплаты",
+        "pending_other": "{{count, number}} ждут оплаты",
+        "retrying": "{{count, number}} в повторах",
         "paid": "Успешные продления",
         "failed_one": "{{count, number}} неудачная попытка",
         "failed_few": "{{count, number}} неудачные попытки",
@@ -4057,26 +4068,26 @@
       "dialog": {
         "title": "Автоплатёж подписки #{{id}}",
         "openSubscription": "К подписке",
-        "expiry": "Подписка действует до",
+        "expiry": "Оплачено до",
         "expired": "уже истекла",
         "sections": {
-          "state": "Состояние",
           "payment": "Платёж",
           "consent": "Согласие клиента"
         },
-        "firstFailure_one": "Первая ошибка {{date}}, {{count, number}} повтор",
-        "firstFailure_few": "Первая ошибка {{date}}, {{count, number}} повтора",
-        "firstFailure_many": "Первая ошибка {{date}}, {{count, number}} повторов",
-        "firstFailure_other": "Первая ошибка {{date}}, {{count, number}} повтора",
+        "firstFailureAt": "Первая ошибка {{date}}",
+        "retries_one": "{{count, number}} повтор",
+        "retries_few": "{{count, number}} повтора",
+        "retries_many": "{{count, number}} повторов",
+        "retries_other": "{{count, number}} повтора",
         "order": "Заказ",
-        "openOrder": "Открыть",
+        "openOrder": "К заказу",
         "providerId": "ID в ЮKassa",
         "submitted": "Отправлен",
         "nextAttempt": "Следующая попытка",
         "savedCard": "Карта сохранена",
-        "acceptedAt": "Принято",
+        "acceptedAt": "Дата принятия",
         "revokedAt": "Отозвано",
-        "termsText": "Текст, который принял клиент"
+        "termsText": "Текст согласия"
       },
       "reasons": {
         "customer_disabled": "Клиент отключил автопродление",

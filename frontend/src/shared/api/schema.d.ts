@@ -2782,7 +2782,7 @@ export interface components {
          * LegalAcceptanceTrigger
          * @enum {string}
          */
-        LegalAcceptanceTrigger: "SIGN_UP" | "PAYMENT";
+        LegalAcceptanceTrigger: "SIGN_UP" | "PAYMENT" | "RECURRING_CONSENT";
         /** LegalAcceptancesResponse */
         LegalAcceptancesResponse: {
             /** Items */
@@ -2806,7 +2806,7 @@ export interface components {
          * LegalDocumentKind
          * @enum {string}
          */
-        LegalDocumentKind: "OFFER" | "USER_AGREEMENT" | "PRIVACY_POLICY";
+        LegalDocumentKind: "OFFER" | "USER_AGREEMENT" | "PRIVACY_POLICY" | "RECURRING_TERMS";
         /** LegalDocumentResponse */
         LegalDocumentResponse: {
             kind: components["schemas"]["LegalDocumentKind"];
@@ -4563,6 +4563,8 @@ export interface components {
             enabled: number;
             /** Failed Renewals */
             failed_renewals: number;
+            /** Is Enabled */
+            is_enabled: boolean;
             /** Paid Renewals */
             paid_renewals: number;
             /** Pending */

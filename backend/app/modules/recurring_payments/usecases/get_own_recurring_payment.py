@@ -6,7 +6,7 @@ from app.core.enums import PaymentGatewayType, PurchaseType, SubscriptionStatus,
 from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
 from app.modules.gateways import GatewayRepository, yookassa_recurring_enabled
-from app.modules.recurring_payments.dto import RecurringPaymentStateDto
+from app.modules.recurring_payments.dto import GetOwnRecurringPaymentDto, RecurringPaymentStateDto
 from app.modules.recurring_payments.policy import (
     RecurringState,
     RetryKind,
@@ -21,7 +21,9 @@ from app.modules.transactions import TransactionRepository, YooKassaGateway
 from app.modules.users import UserDto
 
 
-class GetOwnRecurringPaymentUseCase(UseCase[int, RecurringPaymentStateDto, UserDto]):
+class GetOwnRecurringPaymentUseCase(
+    UseCase[GetOwnRecurringPaymentDto, RecurringPaymentStateDto, UserDto]
+):
     required_permission = Permission.PUBLIC
 
     def __init__(
@@ -40,15 +42,18 @@ class GetOwnRecurringPaymentUseCase(UseCase[int, RecurringPaymentStateDto, UserD
         self._uow = uow
         self._recurring_terms_texts = recurring_terms_texts
 
-    async def _execute(self, actor: UserDto, data: int) -> RecurringPaymentStateDto:
+    async def _execute(
+        self, actor: UserDto, data: GetOwnRecurringPaymentDto
+    ) -> RecurringPaymentStateDto:
+        subscription_id = data.subscription_id
         async with self._uow:
-            subscription = await get_owned_target(self._subscriptions, data, actor.id)
-            mandate = await self._recurring.get(data)
+            subscription = await get_owned_target(self._subscriptions, subscription_id, actor.id)
+            mandate = await self._recurring.get(subscription_id)
             gateway = await self._gateways.get_by_type(PaymentGatewayType.YOOKASSA)
             if mandate is None and not yookassa_recurring_enabled(gateway.values):
                 # opened on every subscription card: a shop without auto-renewal stops here
                 return RecurringPaymentStateDto(
-                    subscription_id=data, enabled=False, available=False
+                    subscription_id=subscription_id, enabled=False, available=False
                 )
             settings = await self._gateways.get_raw_settings(PaymentGatewayType.YOOKASSA)
             source = (
@@ -112,19 +117,20 @@ class GetOwnRecurringPaymentUseCase(UseCase[int, RecurringPaymentStateDto, UserD
                 policy=recurring_policy(settings),
                 user_id=actor.id,
                 plan_id=source.plan_snapshot.plan_id,
-                target_subscription_id=data,
+                target_subscription_id=subscription_id,
                 purchase_type=PurchaseType.RENEW,
                 initial_amount=Decimal(0),
                 amount_limit=source.base_price,
                 currency=source.currency,
                 duration_days=source.duration_days,
                 locale=actor.language,
+                channel=data.channel,
             )
             if available and source
             else None
         )
         return RecurringPaymentStateDto(
-            subscription_id=data,
+            subscription_id=subscription_id,
             terms=terms,
             accepted_terms=authorized,
             enabled=enabled,

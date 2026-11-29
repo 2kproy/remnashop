@@ -7,12 +7,17 @@ from sqlalchemy import update
 import app.modules.recurring_payments.usecases.get_own_recurring_payment as own_module
 from app.core.db.models import RecurringConsent, RecurringPayment
 from app.core.enums import (
+    LegalAcceptanceTrigger,
+    LegalDocumentKind,
     PaymentGatewayType,
     PurchaseChannel,
 )
 from app.core.exceptions import ValidationError
 from app.core.utils.time import datetime_now
+from app.modules.legal.dto import CreateLegalRevisionDto
+from app.modules.legal.repository import LegalRepository
 from app.modules.recurring_payments.dto import (
+    GetOwnRecurringPaymentDto,
     SetRecurringPaymentDto,
 )
 from app.modules.recurring_payments.usecases import (
@@ -140,7 +145,7 @@ async def test_customer_state_uses_the_actual_scheduled_retry(case, session, uow
 
 async def test_customer_state_keeps_the_accepted_lead_time_after_configuration_changes(case):
     before = await case.get_state(case.user, case.subscription.id)
-    await set_recurring_timings(case, lead_minutes=60)
+    await set_recurring_timings(case, lead_hours=1)
     after = await case.get_state(case.user, case.subscription.id)
     assert after.next_payment_at == before.next_payment_at
     assert after.accepted_terms.lead_minutes != 60
@@ -182,7 +187,51 @@ async def test_state_skips_the_lookup_in_a_shop_without_auto_renewal(uow, monkey
     use_case = GetOwnRecurringPaymentUseCase(
         recurring, transactions, MagicMock(), gateways, uow, ShippedRecurringTermsTexts()
     )
-    state = await use_case.system(7)
+    state = await use_case.system(
+        GetOwnRecurringPaymentDto(subscription_id=7, channel=PurchaseChannel.BOT)
+    )
     assert not state.enabled and not state.available and not state.can_disable
     gateways.get_raw_settings.assert_not_awaited()
     recurring.consent_terms.assert_not_awaited()
+
+
+async def test_enabling_records_the_terms_document_in_the_acceptance_journal(
+    case, session, uow
+) -> None:
+    legal = LegalRepository(session)
+    locale = (await case.get_state(case.user, case.subscription.id)).terms.locale
+    async with uow:
+        revision = await legal.add_revision(
+            CreateLegalRevisionDto(
+                kind=LegalDocumentKind.RECURRING_TERMS,
+                locale=locale,
+                channel=None,
+                title="Terms",
+                body="## Rules",
+                created_by=None,
+            )
+        )
+        await legal.update_document(
+            LegalDocumentKind.RECURRING_TERMS, show_in_bot=True, show_in_cabinet=True
+        )
+    off = SetRecurringPaymentDto(
+        subscription_id=case.subscription.id, enabled=False, channel=PurchaseChannel.CABINET
+    )
+    await case.set_state(case.user, off)
+    assert await legal.list_acceptances(case.user.id) == []
+
+    terms = (await case.get_state(case.user, case.subscription.id, PurchaseChannel.CABINET)).terms
+    await case.set_state(
+        case.user,
+        SetRecurringPaymentDto(
+            subscription_id=case.subscription.id,
+            enabled=True,
+            terms_id=terms.terms_id,
+            channel=PurchaseChannel.CABINET,
+        ),
+    )
+
+    [acceptance] = await legal.list_acceptances(case.user.id)
+    assert acceptance.revision.id == revision.id
+    assert acceptance.trigger is LegalAcceptanceTrigger.RECURRING_CONSENT
+    assert acceptance.channel is PurchaseChannel.CABINET and acceptance.transaction_id is None
