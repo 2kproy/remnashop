@@ -1827,6 +1827,7 @@
         "access_token": "Access token",
         "api_key": "API key",
         "api_secret": "API secret",
+        "api_url": "API URL",
         "api_token": "API token",
         "currency": "Currency",
         "merchant_id": "Merchant ID",
