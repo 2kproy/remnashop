@@ -50,6 +50,8 @@ const CURRENCY_HINT_GATEWAYS = new Set([
   "PAY_2328",
 ]);
 
+const API_URL_HINT_GATEWAYS = new Set(["HELEKET"]);
+
 const TEST_PAYMENT_POLL_MS = 3000;
 
 interface GatewaySettingsCardProps {
@@ -94,6 +96,9 @@ export function GatewaySettingsCard({
       field.group === null && field.hidden_when !== null && stored(field.hidden_when.field) !== field.hidden_when.value,
   );
   const dependsOn = dependentFields[0]?.hidden_when?.field;
+  // the address the shop calls sits above the one the provider calls back
+  const addressFields = ungroupedFields.filter((field) => field.kind === "url");
+  const otherUngroupedFields = ungroupedFields.filter((field) => field.kind !== "url");
   const isGroupOn = (key: string) => values[key] === "true" || Boolean(gateway.flags[key]);
   // a group: its switch, then the fields it shows while on
   const groups = fields
@@ -363,7 +368,9 @@ export function GatewaySettingsCard({
         info={
           field.key === "currency" && CURRENCY_HINT_GATEWAYS.has(gateway.type)
             ? t(`settings.gateways.currencyHints.${gateway.type}` as ParseKeys)
-            : undefined
+            : field.key === "api_url" && API_URL_HINT_GATEWAYS.has(gateway.type)
+              ? t(`settings.gateways.apiUrlHints.${gateway.type}` as ParseKeys)
+              : undefined
         }
       >
         {field.kind === "secret" ? (
@@ -409,12 +416,13 @@ export function GatewaySettingsCard({
             sharedShop={sharedShop}
           />
           {flagFields.map((field) => renderFlag(field))}
+          {addressFields.map(renderValueField)}
           {webhookUrl !== null && (
             <Field label={t("settings.gateways.webhookLabel")} htmlFor={`gateway-${gateway.type}-webhook`}>
               <CopyInput id={`gateway-${gateway.type}-webhook`} value={webhookUrl} />
             </Field>
           )}
-          {ungroupedFields.map((field) =>
+          {otherUngroupedFields.map((field) =>
             field.kind === "choice" ? renderChoiceField(field) : renderValueField(field),
           )}
           {dependsOn !== undefined && (
