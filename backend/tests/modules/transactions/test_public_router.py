@@ -487,16 +487,23 @@ async def test_own_transactions_list_and_detail(
     assert (await client.get(f"{API_V1}/checkout/methods", headers=mine)).status_code == 200
 
 
+@pytest.mark.parametrize("prechecked", [False, True])
 async def test_checkout_records_the_exact_terms_the_customer_accepted(
     client,
     plan,
     auth_headers,
     gateway_repository,
     session,
+    prechecked,
 ):
     await gateway_repository.update_settings(
         PaymentGatewayType.YOOKASSA,
-        {"shop_id": "1000", "api_key": "test_key", "payment_mode": "both"},
+        {
+            "shop_id": "1000",
+            "api_key": "test_key",
+            "payment_mode": "both",
+            "recurring_consent_prechecked": str(prechecked).lower(),
+        },
     )
     await gateway_repository.set_active(PaymentGatewayType.YOOKASSA, True)
     payload = {
@@ -521,6 +528,8 @@ async def test_checkout_records_the_exact_terms_the_customer_accepted(
     assert recorded.user_id == order.user_id
     assert recorded.accepted_at is not None and recorded.revoked_at is None
     assert recorded.ip_address == "127.0.0.1"
+    # a box the shop started ticked is told apart from one the customer ticked
+    assert recorded.prechecked is prechecked
 
 
 @pytest.mark.parametrize("terms_id", [None, "0" * 64])

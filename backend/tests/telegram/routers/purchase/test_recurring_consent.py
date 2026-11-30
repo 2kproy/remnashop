@@ -56,14 +56,16 @@ def _checkout_manager():
     return manager
 
 
-async def _render(manager, terms):
+async def _render(manager, terms, *, prechecked=False):
     return await confirm_getter.__dishka_orig_func__(
         manager,
         list_active_plans=AsyncMock(return_value=_CATALOG),
         list_own_subscriptions=AsyncMock(return_value=[]),
         list_visible_legal_documents=MagicMock(execute=AsyncMock(return_value=[])),
         get_own_recurring_payment=AsyncMock(),
-        get_recurring_terms=AsyncMock(return_value=CheckoutRecurringTermsDto(terms=terms)),
+        get_recurring_terms=AsyncMock(
+            return_value=CheckoutRecurringTermsDto(terms=terms, prechecked=prechecked)
+        ),
         i18n=_i18n(),
     )
 
@@ -92,12 +94,16 @@ async def test_confirmation_starts_unchecked_and_shows_terms_before_consent(conf
     keyboard = await confirm.render_kbd(before, manager)
     labels = [button.text for row in keyboard.inline_keyboard for button in row]
     assert "btn-recurring.terms-icon btn-recurring.terms" in labels
+    # the switch sits in a ListGroup: it must still read the window's data
+    assert any("btn-recurring.consent-off" in label for label in labels)
+    assert not any("btn-recurring.consent-on" in label for label in labels)
     await _choice(manager)
     after = await _render(manager, terms)
     assert not after["recurring_on"] and after["recurring_off"] and after["recurring_terms"]
     keyboard = await confirm.render_kbd(after, manager)
     labels = [button.text for row in keyboard.inline_keyboard for button in row]
     assert "btn-recurring.terms-icon btn-recurring.terms" in labels
+    assert any("btn-recurring.consent-on" in label for label in labels)
     assert all(
         len(button.callback_data.encode()) <= 64
         for row in keyboard.inline_keyboard
@@ -132,7 +138,10 @@ async def test_method_selection_resets_consent_and_the_old_payment_link(config):
     await _render(manager, await _terms(config))
     await _choice(manager)
     manager.dialog_data[PAYMENT_URL_KEY] = "https://old-payment"
-    _store_method(manager.dialog_data, {"gateway_type": "YOOKASSA", "currency": "RUB"})
+    _store_method(
+        manager.dialog_data,
+        {"gateway_type": "YOOKASSA", "currency": "RUB", "recurring_available": True},
+    )
     assert RECURRING_ACCEPTED_KEY not in manager.dialog_data
     assert RECURRING_TERMS_KEY not in manager.dialog_data
     assert PAYMENT_URL_KEY not in manager.dialog_data
@@ -210,3 +219,23 @@ async def test_terms_can_be_read_without_giving_consent(config, monkeypatch):
     await _render(manager, terms)
     assert await _open_terms(manager, monkeypatch) == terms.text
     assert RECURRING_ACCEPTED_KEY not in manager.dialog_data
+
+
+async def test_a_box_the_shop_starts_ticked_follows_the_terms_until_unticked(config):
+    manager = _checkout_manager()
+    terms = await _terms(config)
+    shown = await _render(manager, terms, prechecked=True)
+    assert shown["recurring_off"] and checkout_data(manager).recurring_terms_id == terms.terms_id
+    changed = await _terms(config, amount="600")
+    await _render(manager, changed, prechecked=True)
+    assert checkout_data(manager).recurring_terms_id == changed.terms_id
+    await _choice(manager, False)
+    result = await _render(manager, await _terms(config, amount="700"), prechecked=True)
+    assert result["recurring_on"] and not checkout_data(manager).recurring_consent
+    # another method: the shop's starting state again
+    _store_method(
+        manager.dialog_data,
+        {"gateway_type": "YOOKASSA", "currency": "RUB", "recurring_available": True},
+    )
+    again = await _render(manager, await _terms(config, amount="800"), prechecked=True)
+    assert again["recurring_off"] and checkout_data(manager).recurring_consent

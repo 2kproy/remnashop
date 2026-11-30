@@ -1,4 +1,4 @@
-from typing import Any, Final, Literal, NewType, Optional, Self, cast
+from typing import Any, Final, Literal, Mapping, NewType, Optional, Self, cast
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, model_validator
 from pydantic.config import JsonDict
@@ -81,6 +81,12 @@ def yookassa_recurring_required(values: dict[str, Any]) -> bool:
     return yookassa_payment_mode(values) == "recurring"
 
 
+def yookassa_recurring_prechecked(values: dict[str, Any]) -> bool:
+    return (
+        yookassa_recurring_enabled(values) and values.get("recurring_consent_prechecked") == "true"
+    )
+
+
 # auto-renewal timings a shop may tune: default, minimum, maximum
 RECURRING_TIMINGS: Final[dict[str, tuple[int, int, int]]] = {
     "recurring_lead_hours": (24, 0, 24),
@@ -88,6 +94,24 @@ RECURRING_TIMINGS: Final[dict[str, tuple[int, int, int]]] = {
     "recurring_max_overdue_hours": (96, 1, 168),
     "recurring_notice_lead_hours": (48, 0, 168),
 }
+
+
+def recurring_timing(values: Mapping[str, Any], key: str) -> int:
+    """A timing in effect: the stored value within its bounds, or the default."""
+    default, low, high = RECURRING_TIMINGS[key]
+    raw = values.get(key)
+    try:
+        number = int(str(raw).strip()) if raw not in (None, "") else default
+    except ValueError:
+        number = default
+    return min(max(number, low), high)
+
+
+def recurring_notice_precedes_charge(values: Mapping[str, Any]) -> bool:
+    # a notice later than the charge would arrive with the money already gone
+    return recurring_timing(values, "recurring_notice_lead_hours") >= recurring_timing(
+        values, "recurring_lead_hours"
+    )
 
 
 def _recurring_timing() -> Any:
@@ -121,6 +145,10 @@ class YooKassaSettings(GatewaySettings):
         None, json_schema_extra=_grouped("relay_enabled")
     )
     payment_mode: YooKassaPaymentMode = "single"
+    # the shop's call: the customer still sees the box and may untick it
+    recurring_consent_prechecked: bool = Field(
+        False, json_schema_extra={HIDDEN_WHEN_KEY: ["payment_mode", "single"]}
+    )
     recurring_lead_hours: Optional[NumericStr] = _recurring_timing()
     recurring_retry_minutes: Optional[NumericStr] = _recurring_timing()
     recurring_max_overdue_hours: Optional[NumericStr] = _recurring_timing()

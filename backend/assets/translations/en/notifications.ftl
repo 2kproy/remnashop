@@ -606,38 +606,38 @@ ntf-customer-referral-attached = Someone joined through your invite link.{ $rewa
     .emoji = 🎉
 
 ntf-recurring-reason = { $reason ->
-    [admin_closed] payment waiting was closed by an administrator
+    [admin_closed] the shop closed the pending payment
     [customer_disabled] auto-renewal was disabled by the customer
     [bank_declined] the bank declined the payment
-    [insufficient_funds] insufficient funds
-    [issuer_unavailable] the issuing bank is temporarily unavailable
+    [insufficient_funds] insufficient funds on the card
+    [issuer_unavailable] the bank is temporarily unavailable
     [payment_method_unavailable] the payment method is temporarily unavailable
     [provider_unavailable] the payment provider is unavailable
     [merchant_unavailable] the shop cannot process payments
     [provider_configuration_error] the payment or receipt configuration requires correction
-    [provider_request_rejected] YooKassa refused the charge to the saved card: the card was declined or the shop settings are wrong
-    [provider_rejected] the payment provider rejected the request
-    [permission_revoked] the payment provider mandate was revoked
+    [provider_request_rejected] the payment service refused the charge to the saved card
+    [provider_rejected] the payment service declined the payment
+    [permission_revoked] permission to charge was revoked in the payment service
     [payment_method_restricted] the saved payment method is no longer valid
     [card_expired] the card has expired
     [fraud_suspected] the bank blocked the payment
-    [price_changed] the price exceeds the agreed limit
+    [price_changed] the plan price exceeds the agreed limit
     [subscription_changed] the subscription terms changed
     [shop_changed] the payment shop changed
-    [consent_required] consent to renewal terms is required
+    [consent_required] the auto-renewal terms need to be accepted again
     [plan_unavailable] the plan is not available for purchase
     [customer_email_required] an email address is required for the receipt
     [gateway_disabled] the shop disabled recurring payments
     [subscription_unavailable] the subscription cannot be renewed
-    [payment_status_unknown] the previous payment outcome is unknown
-    [pending_timeout] the payment has been pending too long
-    [retries_exhausted] payment retries were exhausted
-    [payment_method_not_saved] the payment provider did not save the payment method
-    [renewal_window_expired] the agreed renewal retry window expired
+    [payment_status_unknown] the previous payment's outcome is not known yet
+    [pending_timeout] the payment has been awaiting confirmation too long
+    [retries_exhausted] payment retries ran out
+    [payment_method_not_saved] the payment service did not save the payment method
+    [renewal_window_expired] the agreed retry period ended
     [refunded] a payment for the subscription was refunded
    *[other] there was an issue with automatic payment
     }
-ntf-recurring-payment-upcoming = Subscription #{ $subscription_id }: a charge of up to { $amount } { $currency } is scheduled for { $scheduled_at }.
+ntf-recurring-payment-upcoming = Subscription #{ $subscription_id }: a charge of { $amount } { $currency } is scheduled for { $scheduled_at }.
     .title = Upcoming automatic payment
 ntf-recurring-payment-failed = Subscription #{ $subscription_id }, order #{ $order_id }: attempt #{ $attempt } failed because { $reason_text }.
     .title = Automatic payment failed
@@ -645,7 +645,11 @@ ntf-recurring-payment-paused = Subscription #{ $subscription_id }: automatic pay
     .title = Auto-renewal needs attention
 ntf-recurring-payment-exhausted = Subscription #{ $subscription_id }: payment retries ended because { $reason_text }. Manual renewal is required.
     .title = Automatic renewal failed
-ntf-customer-recurring-payment-upcoming = An automatic charge of up to { $money } for subscription #{ $subscription_id } is scheduled for { $scheduled_at }. Check your balance. You can stop future charges in this subscription's settings in the bot.
+ntf-customer-recurring-payment-upcoming =
+    { $has_plan_name ->
+        [yes] Your “{ $plan_name }” subscription
+       *[no] Subscription #{ $subscription_id }
+    } renews automatically: on { $scheduled_at } we charge { $money }. If you don't want to renew, turn off auto-renewal on the subscription card.
     .title = Your subscription will renew soon
 ntf-customer-recurring-payment-failed = We could not automatically pay for your subscription because { $reason_text }. { $has_next_attempt ->
     [yes] Next attempt: { $next_attempt_at }.
@@ -677,9 +681,12 @@ payment-period = { $unit ->
     }
 }
 # auto-renewal terms the customer accepts; the accepted text is stored with the consent
-recurring-terms-summary = With your consent, auto-renewal saves your payment method with YooKassa and authorizes automatic charges up to { $amount } { $currency } every { $days } days, starting { $lead_hours } hours before expiry. Stop future charges in your subscription settings in the bot or the web account.
+recurring-terms-summary = Turn on auto-renewal and stop watching the end date: we charge each renewal at the plan's current price { $lead_hours } hours before the subscription ends. We let you know { $notice_hours } hours ahead. Turn it off at any time.
 recurring-terms-text =
-    - Current payment: { $initial } { $currency }
+    { $has_initial ->
+        [yes] - Current payment: { $initial } { $currency }
+       *[no] {""}
+    }
     - Renewals: up to { $amount } { $currency } every { $days } days
     - Charge: { $lead_hours } hours before the paid period expires
     - After a bank decline: retries at { $retry_hours } hours from the first failure

@@ -53,7 +53,10 @@ from app.telegram.i18n import (
     unix_time,
 )
 from app.telegram.recurring import consent_callback_id
-from app.telegram.routers.subscriptions.handlers import SELECTED_HWID_KEY
+from app.telegram.routers.subscriptions.handlers import (
+    AUTO_RENEW_CONFIRM_OFF_KEY,
+    SELECTED_HWID_KEY,
+)
 
 # the open device card's title and whether the customer named it, for the rename window
 DEVICE_TITLE_KEY: Final[str] = "device_title"
@@ -223,6 +226,14 @@ def _auto_renew_block(recurring: RecurringPaymentStateDto, runner: TranslatorRun
                 when=format_datetime(recurring.next_retry_at),
             )
         )
+    if state_key == "frg-subscription-recurring" and recurring.next_payment_at is not None:
+        lines.append(
+            render_window_text(
+                runner,
+                "frg-subscription-recurring-next-payment",
+                when=format_datetime(recurring.next_payment_at),
+            )
+        )
     if not recurring.enabled and recurring.terms is not None:
         lines.append(html.escape(recurring.terms.summary))
     return "\n".join(lines)
@@ -257,6 +268,7 @@ async def subscription_card_getter(
     subscription: Optional[SubscriptionDto] = data["subscription"]
     data["auto_renew_on"] = False
     data["auto_renew_off"] = False
+    data["auto_renew_confirm_off"] = False
     data["auto_renew_terms"] = False
     data["auto_renew_choices"] = []
     dialog_manager.dialog_data.pop("auto_renew_terms_id", None)
@@ -269,7 +281,17 @@ async def subscription_card_getter(
             GetOwnRecurringPaymentDto(subscription_id=subscription.id, channel=PurchaseChannel.BOT),
         )
         data["auto_renew_on"] = recurring.available and not recurring.enabled
-        data["auto_renew_off"] = recurring.can_disable
+        confirming = recurring.can_disable and bool(
+            dialog_manager.dialog_data.get(AUTO_RENEW_CONFIRM_OFF_KEY)
+        )
+        if not confirming:
+            dialog_manager.dialog_data.pop(AUTO_RENEW_CONFIRM_OFF_KEY, None)
+        data["auto_renew_off"] = recurring.can_disable and not confirming
+        data["auto_renew_confirm_off"] = confirming
+        data["auto_renew_keep_text"] = label_with_icon(runner, "btn-recurring.keep")
+        data["auto_renew_off_confirm_text"] = label_with_icon(
+            runner, "btn-recurring.disable-anyway"
+        )
         data["auto_renew_terms"] = bool(recurring.terms or recurring.accepted_terms)
         data["auto_renew_terms_text"] = label_with_icon(runner, "btn-recurring.terms")
         if recurring.terms is not None:
@@ -294,7 +316,15 @@ async def subscription_card_getter(
             is_unlimited=int(subscription.is_unlimited),
             traffic_limit=subscription.effective_traffic_limit,
             device_limit=subscription.effective_device_limit,
-            auto_renew=TrustedHtml(_auto_renew_block(recurring, runner)),
+            auto_renew=TrustedHtml(
+                render_window_text(
+                    runner,
+                    "frg-subscription-recurring-keep",
+                    expire_at=format_expiry(runner, subscription.expire_at),
+                )
+                if confirming
+                else _auto_renew_block(recurring, runner)
+            ),
             grace=card_grace(runner, subscription),
             **resolve_variable_kwargs(data),
         )

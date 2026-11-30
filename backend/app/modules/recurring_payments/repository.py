@@ -152,6 +152,7 @@ class RecurringPaymentRepository:
         telegram_id: Optional[int],
         event_id: Optional[str] = None,
         ip_address: Optional[str] = None,
+        prechecked: bool = False,
     ) -> int:
         consent = RecurringConsent(
             user_id=terms.user_id,
@@ -161,6 +162,7 @@ class RecurringPaymentRepository:
             telegram_id=telegram_id,
             event_id=event_id,
             ip_address=ip_address,
+            prechecked=prechecked,
             terms=terms.model_dump(mode="json"),
             accepted_at=datetime_now(),
         )

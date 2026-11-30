@@ -14,9 +14,11 @@ from app.core.error_codes import ErrorCode
 from app.core.exceptions import NotFoundError, ValidationError
 from app.telegram.dialogs.context import SELECTED_SUBSCRIPTION_KEY
 from app.telegram.routers.subscriptions.handlers import (
+    AUTO_RENEW_CONFIRM_OFF_KEY,
     DEVICES_FROM_MENU_KEY,
     SELECTED_HWID_KEY,
     on_auto_renew,
+    on_auto_renew_off_step,
     on_device_delete_confirm,
     on_device_name_clear,
     on_device_name_input,
@@ -56,16 +58,35 @@ def _i18n() -> MagicMock:
     return i18n
 
 
-async def test_repeated_taps_on_disable_never_reenable_auto_renewal() -> None:
+async def test_turning_off_first_asks_and_keeping_it_changes_nothing() -> None:
     manager = _manager({}, {SELECTED_SUBSCRIPTION_KEY: 7})
     set_recurring = AsyncMock(return_value=MagicMock(enabled=False))
-    widget = Button(Format("Disable"), id="auto_renew_off")
+    await on_auto_renew_off_step(AsyncMock(), Button(Format("Off"), id="auto_renew_off"), manager)
+    assert manager.dialog_data[AUTO_RENEW_CONFIRM_OFF_KEY]
+    await on_auto_renew_off_step(AsyncMock(), Button(Format("Keep"), id="auto_renew_keep"), manager)
+    assert AUTO_RENEW_CONFIRM_OFF_KEY not in manager.dialog_data
+    # the first button never turns it off by itself
+    await on_auto_renew.__dishka_orig_func__(
+        AsyncMock(),
+        Button(Format("Off"), id="auto_renew_off"),
+        manager,
+        set_recurring=set_recurring,
+        i18n=_i18n(),
+    )
+    set_recurring.assert_not_awaited()
+
+
+async def test_repeated_taps_on_disable_never_reenable_auto_renewal() -> None:
+    manager = _manager({AUTO_RENEW_CONFIRM_OFF_KEY: True}, {SELECTED_SUBSCRIPTION_KEY: 7})
+    set_recurring = AsyncMock(return_value=MagicMock(enabled=False))
+    widget = Button(Format("Disable"), id="auto_renew_off_confirm")
     for _ in range(2):
         await on_auto_renew.__dishka_orig_func__(
             AsyncMock(), widget, manager, set_recurring=set_recurring, i18n=_i18n()
         )
     assert set_recurring.await_count == 2
     assert all(call.args[1].enabled is False for call in set_recurring.await_args_list)
+    assert AUTO_RENEW_CONFIRM_OFF_KEY not in manager.dialog_data
 
 
 async def test_enabling_against_changed_terms_says_so(monkeypatch) -> None:

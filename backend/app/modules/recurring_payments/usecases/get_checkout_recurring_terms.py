@@ -5,6 +5,7 @@ from app.core.enums import Currency, PaymentGatewayType, PurchaseType
 from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
 from app.modules.gateways import GatewayRepository, yookassa_recurring_enabled
+from app.modules.recurring_payments.checkout import RecurringCheckoutConsent
 from app.modules.recurring_payments.dto import CheckoutRecurringTermsDto, RecurringTerms
 from app.modules.recurring_payments.policy import recurring_policy
 from app.modules.recurring_payments.ports import RecurringTermsTexts
@@ -24,14 +25,24 @@ class GetCheckoutRecurringTermsUseCase(
         gateway_repository: GatewayRepository,
         uow: UnitOfWork,
         recurring_terms_texts: RecurringTermsTexts,
+        recurring_checkout_consent: RecurringCheckoutConsent,
     ) -> None:
         self._pricer = pricer
         self._gateways = gateway_repository
         self._uow = uow
         self._recurring_terms_texts = recurring_terms_texts
+        self._recurring_checkout_consent = recurring_checkout_consent
 
     async def _execute(self, actor: UserDto, data: CreateCheckoutDto) -> CheckoutRecurringTermsDto:
-        return CheckoutRecurringTermsDto(terms=await self._terms(actor, data))
+        terms = await self._terms(actor, data)
+        if terms is None:
+            return CheckoutRecurringTermsDto(terms=None)
+        async with self._uow:
+            settings = await self._gateways.get_raw_settings(PaymentGatewayType.YOOKASSA)
+            prechecked = await self._recurring_checkout_consent.starts_ticked(
+                actor.id, data, settings
+            )
+        return CheckoutRecurringTermsDto(terms=terms, prechecked=prechecked)
 
     async def _terms(self, actor: UserDto, data: CreateCheckoutDto) -> Optional[RecurringTerms]:
         if (

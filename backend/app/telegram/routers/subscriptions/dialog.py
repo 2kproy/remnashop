@@ -22,6 +22,7 @@ from app.telegram.routers.subscriptions.getters import (
 )
 from app.telegram.routers.subscriptions.handlers import (
     on_auto_renew,
+    on_auto_renew_off_step,
     on_auto_renew_terms,
     on_device_name_input,
     on_device_selected,
@@ -58,13 +59,28 @@ subscription_card = Window(
         Format("{auto_renew_text}"),
         style=LabelIcon("auto_renew_text"),
         id="auto_renew_off",
-        on_click=on_auto_renew,
+        on_click=on_auto_renew_off_step,
         when="auto_renew_off",
     ),
+    Button(
+        Format("{auto_renew_keep_text}"),
+        style=LabelIcon("auto_renew_keep_text"),
+        id="auto_renew_keep",
+        on_click=on_auto_renew_off_step,
+        when="auto_renew_confirm_off",
+    ),
+    Button(
+        Format("{auto_renew_off_confirm_text}"),
+        style=LabelIcon("auto_renew_off_confirm_text"),
+        id="auto_renew_off_confirm",
+        on_click=on_auto_renew,
+        when="auto_renew_confirm_off",
+    ),
+    # a ListGroup hands its buttons {"data": <window data>, "item": ...}
     ListGroup(
         Button(
-            Format("{auto_renew_text}"),
-            style=LabelIcon("auto_renew_text"),
+            Format("{data[auto_renew_text]}"),
+            style=LabelIcon("data", "auto_renew_text"),
             id="auto_renew_on",
             on_click=on_auto_renew,
         ),

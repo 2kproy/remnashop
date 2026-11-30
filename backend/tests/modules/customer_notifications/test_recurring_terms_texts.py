@@ -7,11 +7,13 @@ from app.modules.notifications import NotificationRenderer
 
 _ARGS = {
     "initial": "90",
+    "has_initial": "yes",
     "amount": "100",
     "currency": "RUB",
     "currency_symbol": "₽",
     "days": 30,
     "lead_hours": 24,
+    "notice_hours": 48,
     "retry_hours": "1, 3",
     "retry_minutes": 5,
     "overdue_hours": 96,
@@ -40,7 +42,7 @@ async def test_terms_never_come_out_empty_when_the_keys_are_missing() -> None:
     rendered = await _texts({Locale.RU: "other = x\n"}).render(
         Locale.RU, PurchaseChannel.BOT, _ARGS
     )
-    assert "100 ₽" in rendered.summary
+    assert "за 24 ч. до окончания подписки" in rendered.summary
     assert "Текущая оплата: 90 ₽" in rendered.text
 
 

@@ -27,6 +27,8 @@ class RecurringConsent(BaseSql):
     telegram_id: Mapped[Optional[int]] = mapped_column(BigInteger())
     event_id: Mapped[Optional[str]] = mapped_column(String(128))
     ip_address: Mapped[Optional[str]] = mapped_column(String(45))
+    # the shop showed the box already ticked: the customer left it on rather than ticked it
+    prechecked: Mapped[bool] = mapped_column(default=False, server_default="false")
     # the exact text, amounts and timings shown; a hash can't reproduce them
     terms: Mapped[dict[str, Any]]
     accepted_at: Mapped[datetime] = mapped_column(server_default=NOW_FUNC)

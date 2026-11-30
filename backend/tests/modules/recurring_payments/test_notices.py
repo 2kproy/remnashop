@@ -1,15 +1,19 @@
+import json
+from datetime import timedelta
+from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from app.core.db.models import EventOutboxEntry
+from app.core.db.models import EventOutboxEntry, RecurringPayment, Subscription
 from app.core.db.uow import UnitOfWork
 from app.core.enums import Currency, Locale
 from app.core.event_bus import EventBus
 from app.core.events import EventCategory
 from app.core.outbox_event_publisher import OutboxEventPublisher
+from app.core.utils.time import datetime_now
 from app.modules.customer_notifications.render_args import customer_render_args, shop_dates
 from app.modules.customer_notifications.routing import CustomerChannel, channels_for
 from app.modules.customer_notifications.subscribers import register_subscribers
@@ -101,3 +105,47 @@ async def test_recurring_events_reach_customer_channels_and_have_complete_templa
         assert "15.11.2026 15:00" in body
     if isinstance(event, RecurringPaymentFailedEvent):
         assert "15.11.2026 16:00" in body
+
+
+async def _upcoming(session) -> list[EventOutboxEntry]:
+    return list(
+        await session.scalars(
+            select(EventOutboxEntry).where(
+                EventOutboxEntry.event_type == "RecurringPaymentUpcomingEvent"
+            )
+        )
+    )
+
+
+async def test_the_customer_is_told_once_before_the_charge_and_nothing_is_charged_yet(
+    case, session, uow
+):
+    # inside the 48 h notice lead, before the 24 h charge lead
+    async with uow:
+        await session.execute(
+            update(Subscription)
+            .where(Subscription.id == case.subscription.id)
+            .values(expire_at=datetime_now() + timedelta(hours=36))
+        )
+    await case.worker.system()
+    async with uow:
+        await session.execute(
+            update(RecurringPayment)
+            .where(RecurringPayment.subscription_id == case.subscription.id)
+            .values(next_attempt_at=datetime_now(), leased_until=None)
+        )
+    await case.worker.system()
+    notices = await _upcoming(session)
+    assert len(notices) == 1
+    assert notices[0].payload["subscription_id"] == case.subscription.id
+    assert not case.provider.posts
+
+
+async def test_a_charge_inside_the_notice_lead_still_sends_the_notice_first(case, session):
+    # the case expires in 30 minutes: the notice goes with the charge, never skipped
+    await case.worker.system()
+    (notice,) = await _upcoming(session)
+    assert len(case.provider.posts) == 1
+    # the price being charged, not the cap from the consent
+    charged = json.loads(case.provider.posts[0].content)["amount"]["value"]
+    assert Decimal(notice.payload["amount"]) == Decimal(charged)

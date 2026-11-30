@@ -59,6 +59,8 @@ CUSTOMER_EMAIL_KEY: Final[str] = "customer_email"
 RECURRING_TERMS_KEY: Final[str] = "recurring_terms"
 RECURRING_ACCEPTED_KEY: Final[str] = "recurring_accepted_terms_id"
 RECURRING_EVENT_KEY: Final[str] = "recurring_consent_event_id"
+# unticked by the customer: a box the shop starts ticked stays off for this purchase
+RECURRING_DECLINED_KEY: Final[str] = "recurring_declined"
 _EMAIL_ADAPTER: Final[TypeAdapter[str]] = TypeAdapter(EmailStr)
 _IN_BOT: Final[ListPaymentMethodsDto] = ListPaymentMethodsDto(in_telegram=True)
 # the link offered renew-or-new, so its back buttons return there
@@ -269,9 +271,11 @@ async def on_recurring_choice(
             return
         data[RECURRING_ACCEPTED_KEY] = terms_id
         data[RECURRING_EVENT_KEY] = callback.id
+        data.pop(RECURRING_DECLINED_KEY, None)
     elif widget.widget_id == "recurring_off":
         data.pop(RECURRING_ACCEPTED_KEY, None)
         data.pop(RECURRING_EVENT_KEY, None)
+        data[RECURRING_DECLINED_KEY] = True
     else:
         return
     data.pop(PAYMENT_URL_KEY, None)
@@ -287,6 +291,8 @@ def _store_method(dialog_data: dict[str, Any], method: dict[str, Any]) -> None:
     dialog_data["requires_email"] = method.get("requires_email", False)
     dialog_data["recurring_available"] = method.get("recurring_available", False)
     dialog_data["recurring_required"] = method.get("recurring_required", False)
+    # another method or period: the shop's starting state again, as in the cabinet
+    dialog_data.pop(RECURRING_DECLINED_KEY, None)
 
 
 async def _after_method(manager: DialogManager) -> None:

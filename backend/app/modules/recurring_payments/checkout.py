@@ -3,7 +3,11 @@ from typing import Optional
 from app.core.enums import PaymentGatewayType, PurchaseChannel, PurchaseType
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ConflictError, ValidationError
-from app.modules.gateways import yookassa_recurring_enabled, yookassa_recurring_required
+from app.modules.gateways import (
+    yookassa_recurring_enabled,
+    yookassa_recurring_prechecked,
+    yookassa_recurring_required,
+)
 from app.modules.plans import PlanDto
 from app.modules.recurring_payments.lifecycle import RecurringLifecycle
 from app.modules.recurring_payments.policy import ConsentChannel, recurring_policy
@@ -47,6 +51,21 @@ class RecurringCheckoutConsent:
                 "An automatic renewal payment is already in progress",
                 code=ErrorCode.RECURRING_PAYMENT_IN_PROGRESS,
             )
+
+    async def starts_ticked(
+        self, user_id: int, data: CreateCheckoutDto, gateway_settings: dict[str, str]
+    ) -> bool:
+        if not yookassa_recurring_prechecked(gateway_settings):
+            return False
+        subscription_id = data.target_subscription_id
+        if subscription_id is None or data.purchase_type is PurchaseType.NEW:
+            return True
+        facts = await self._repository.subscription_facts(subscription_id)
+        if facts is None or facts.user_id != user_id:
+            return True
+        # the customer's own choice on this subscription stands: turned off, or already on
+        mandate = await self._repository.get(subscription_id)
+        return mandate is None or not (mandate.enabled or mandate.customer_disabled)
 
     async def record_consent(
         self,
@@ -97,6 +116,8 @@ class RecurringCheckoutConsent:
             telegram_id=actor.telegram_id,
             event_id=data.consent_event_id,
             ip_address=data.client_ip,
+            # a box unticked and ticked again is still recorded as left on: the safer claim
+            prechecked=await self.starts_ticked(actor.id, data, gateway_settings),
         )
 
     async def revoke_consent(self, consent_id: Optional[int], channel: PurchaseChannel) -> None:

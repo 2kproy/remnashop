@@ -4,7 +4,7 @@ from enum import StrEnum, auto
 from typing import Any, Callable, Final, Mapping, Optional, Protocol, TypeVar
 
 from app.core.enums import UpperStrEnum
-from app.modules.gateways import RECURRING_TIMINGS
+from app.modules.gateways import recurring_timing
 
 SAFE_REPOST_WINDOW: Final[timedelta] = timedelta(hours=23)
 RETRY_OFFSETS_HOURS: Final[tuple[int, ...]] = (1, 3, 6, 12, 24, 36, 48, 72)
@@ -28,13 +28,7 @@ class RecurringPolicy:
 
 def recurring_policy(settings: Mapping[str, Any]) -> RecurringPolicy:
     def value(key: str) -> int:
-        default, low, high = RECURRING_TIMINGS[key]
-        raw = settings.get(key)
-        try:
-            number = int(str(raw).strip()) if raw not in (None, "") else default
-        except ValueError:
-            number = default
-        return min(max(number, low), high)
+        return recurring_timing(settings, key)
 
     return RecurringPolicy(
         lead_minutes=value("recurring_lead_hours") * 60,

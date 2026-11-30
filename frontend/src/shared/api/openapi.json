@@ -4449,6 +4449,10 @@
       },
       "CheckoutRecurringTermsResponse": {
         "properties": {
+          "prechecked": {
+            "title": "Prechecked",
+            "type": "boolean"
+          },
           "terms": {
             "anyOf": [
               {
@@ -4461,7 +4465,8 @@
           }
         },
         "required": [
-          "terms"
+          "terms",
+          "prechecked"
         ],
         "title": "CheckoutRecurringTermsResponse",
         "type": "object"
@@ -7482,6 +7487,7 @@
           "GATEWAY_FIELD_NOT_BOOLEAN",
           "GATEWAY_FIELD_NOT_NUMBER",
           "GATEWAY_FIELD_OUT_OF_RANGE",
+          "GATEWAY_NOTICE_AFTER_CHARGE",
           "GATEWAY_FIELD_UNKNOWN",
           "GATEWAY_FIELD_INVALID_CHOICE",
           "GATEWAY_NOT_AVAILABLE",

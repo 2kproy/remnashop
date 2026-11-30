@@ -466,15 +466,24 @@ frg-purchase-change-unlimited-notice = { $kind ->
     }
 frg-purchase-change-credit-days-notice = <i>⚠️ Your current subscription will be <u>replaced</u> with the chosen plan. The unused part of your payment adds <b>{ $days }</b> to the new term.</i>
 frg-purchase-terms-notice = <i>By paying you accept the terms — /terms</i>
-frg-subscription-recurring = <b>Auto-renewal enabled</b>: up to { $amount } { $currency } for every { $days } days. Use the button below to stop future charges.
-frg-subscription-recurring-off = <b>Auto-renewal disabled</b>. Enabling it authorizes automatic charges of up to { $amount } { $currency } for every { $days } days before the subscription expires.
-frg-subscription-recurring-paused = <b>Auto-renewal paused</b>: automatic charges are currently unavailable. Your preference is saved; use the button below to opt out.
+frg-subscription-recurring = <b>Auto-renewal on</b>
+frg-subscription-recurring-off = <b>Auto-renewal off</b>
+frg-subscription-recurring-paused = <b>Auto-renewal paused</b>
 btn-recurring =
-    .consent-off = [ ] Auto-renewal
-    .consent-on = [x] Auto-renewal
-    .terms = Renewal terms
-    .enable = I agree, enable auto-renewal
-    .disable = Disable auto-renewal
+    .consent-off = Auto-renewal: off
+    .consent-off-icon = ⬜
+    .consent-on = Auto-renewal: on
+    .consent-on-icon = ✅
+    .terms = Auto-renewal terms
+    .terms-icon = 📄
+    .enable = Auto-renewal: off
+    .enable-icon = ⬜
+    .disable = Auto-renewal: on
+    .disable-icon = ✅
+    .keep = Keep auto-renewal
+    .keep-icon = ✅
+    .disable-anyway = Turn off anyway
+    .disable-anyway-icon = ❌
 ntf-recurring =
     .consent-required = Consent to auto-renewal to pay with YooKassa, or choose another payment method.
     .terms-changed = Payment or renewal terms changed. Select a duration and confirm your consent again.
@@ -706,15 +715,20 @@ btn-inline-invite =
     .start = Join
     .start-icon = 🚀
 
-frg-purchase-recurring-required = This payment method is available with auto-renewal only. Read the terms and give separate consent before paying.
+frg-purchase-recurring-required = This payment method works only with auto-renewal: turn it on to pay.
 
-frg-subscription-recurring-retrying = <b>Auto-renewal enabled, awaiting another payment attempt</b>: up to { $amount } { $currency } every { $days } days.
-frg-subscription-recurring-pending = <b>Automatic payment is being processed</b>. Awaiting YooKassa confirmation. Disabling stops new charges; a submitted payment may still complete.
-frg-subscription-recurring-in-flight = <b>The automatic payment was sent to YooKassa</b> and may still complete. Disabling auto-renewal stops only future charges.
+frg-subscription-recurring-retrying = <b>Auto-payment failed</b>
+frg-subscription-recurring-keep =
+    <b>Turn off auto-renewal?</b>
+    While auto-renewal is on, the subscription renews by itself — no need to watch the date, and a notice with the amount comes before each charge.
+    Without it, access ends on { $expire_at } unless you renew by hand.
+frg-subscription-recurring-pending = <b>Auto-payment is processing</b>. Waiting for the bank to confirm. Turning off auto-renewal won't cancel this payment, only the next ones.
+frg-subscription-recurring-in-flight = <b>Auto-payment is processing</b>. Waiting for the bank to confirm. Turning off auto-renewal won't cancel this payment, only the next ones.
 frg-subscription-recurring-reason = Reason: { $reason }.
-frg-subscription-recurring-next-retry = Next payment attempt: { $when }.
+frg-subscription-recurring-next-retry = We will try again on { $when }. You don't have to wait: renew the subscription by hand.
+frg-subscription-recurring-next-payment = Next payment: { $when }.
 frg-subscription-recurring-next-check = Next payment check: { $when }.
 
-frg-purchase-recurring-preserved = A one-time payment does not cancel previously enabled auto-renewal. You can disable it in your subscription settings.
+frg-purchase-recurring-preserved = A one-time payment does not cancel auto-renewal you turned on earlier. You can turn it off on the subscription card.
 
-frg-purchase-recurring-plan-change = Changing the plan disables auto-renewal of the previous subscription. The new plan requires separate consent.
+frg-purchase-recurring-plan-change = Changing the plan turns off auto-renewal of the previous subscription. The new plan needs separate consent.

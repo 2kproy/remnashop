@@ -1,5 +1,6 @@
 from dataclasses import replace
 from datetime import datetime
+from decimal import Decimal
 from typing import Final, Optional
 
 from loguru import logger
@@ -87,12 +88,13 @@ class RecurringLifecycle:
         expire_at: datetime,
         terms: RecurringTerms,
         scheduled_at: datetime,
+        amount: Decimal,
     ) -> None:
         before = await self._locked(subscription_id)
         if before is None:
             return
         after = replace(before)
-        effects = apply_upcoming(after, expire_at, terms, scheduled_at)
+        effects = apply_upcoming(after, expire_at, terms, scheduled_at, amount)
         await self._commit(before, after, effects)
 
     async def set_enabled(

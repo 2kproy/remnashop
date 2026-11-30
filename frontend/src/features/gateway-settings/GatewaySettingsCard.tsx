@@ -76,9 +76,14 @@ export function GatewaySettingsCard({
   const [testStatus, setTestStatus] = useState<TestPaymentStatus | null>(null);
 
   const label = t(`settings.gateways.types.${gateway.type}` as ParseKeys);
-  const flagFields = fields.filter((field) => field.kind === "boolean" && field.group === null);
-  const valueFields = fields.filter((field) => field.kind !== "boolean" && field.kind !== "choice");
   const stored = (key: string) => gateway.values[key] ?? "";
+  const flagFields = fields.filter(
+    (field) =>
+      field.kind === "boolean" &&
+      field.group === null &&
+      (field.hidden_when === null || stored(field.hidden_when.field) !== field.hidden_when.value),
+  );
+  const valueFields = fields.filter((field) => field.kind !== "boolean" && field.kind !== "choice");
   // choices and values in catalog order, so a choice sits where its model declares it
   const ungroupedFields = fields.filter(
     (field) => field.kind !== "boolean" && field.group === null && field.hidden_when === null,

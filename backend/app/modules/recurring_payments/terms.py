@@ -2,6 +2,8 @@ from decimal import Decimal
 from hashlib import sha256
 from typing import Final, Optional
 
+from babel.numbers import format_decimal
+
 from app.core.enums import Currency, Locale, PurchaseChannel, PurchaseType
 from app.modules.recurring_payments.dto import RecurringTerms
 from app.modules.recurring_payments.policy import (
@@ -38,12 +40,20 @@ async def build_recurring_terms(
         locale,
         channel,
         {
-            "initial": str(initial),
-            "amount": str(amount),
+            # grouped as the locale writes numbers: "16 915", "16,915"
+            "initial": format_decimal(initial, locale=locale.value),
+            # a renewal switched on later charges nothing now: its line is left out
+            "has_initial": "yes" if initial > 0 else "no",
+            "amount": format_decimal(amount, locale=locale.value),
             "currency": currency.value,
             "currency_symbol": currency.symbol,
             "days": duration_days,
             "lead_hours": lead_minutes // 60,
+            # sent by the charge itself when the notice lead is shorter than the charge lead
+            "notice_hours": min(
+                max(policy.notice_lead_minutes, lead_minutes), duration_days * 24 * 60
+            )
+            // 60,
             "retry_hours": ", ".join(str(hour) for hour in RETRY_OFFSETS_HOURS),
             "retry_minutes": policy.retry_minutes,
             "overdue_hours": policy.max_overdue_hours,

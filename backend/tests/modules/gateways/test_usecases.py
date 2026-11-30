@@ -86,6 +86,47 @@ async def test_a_switch_saved_before_its_fields_is_refused_on_a_working_gateway(
         assert "relay_enabled" not in await gateway_repository.get_raw_settings(yookassa)
 
 
+@pytest.mark.parametrize(
+    ("values", "refused"),
+    [
+        # 0 h notice against the default 24 h charge lead
+        ({"recurring_notice_lead_hours": "0"}, True),
+        ({"recurring_notice_lead_hours": "12", "recurring_lead_hours": "12"}, False),
+        ({"recurring_notice_lead_hours": "12", "recurring_lead_hours": "6"}, False),
+        # the notice's default of 48 h covers any charge lead (24 h at most)
+        ({"recurring_lead_hours": "24"}, False),
+    ],
+)
+async def test_the_auto_renewal_notice_may_not_come_after_the_charge(
+    gateway_repository: GatewayRepository, uow: UnitOfWork, event_publisher, values, refused
+) -> None:
+    use_case = UpdateGatewaySettingsUseCase(gateway_repository, event_publisher, uow)
+    yookassa = PaymentGatewayType.YOOKASSA
+    data = UpdateGatewaySettingsDto(type=yookassa, values=values)
+    if not refused:
+        await use_case(OWNER, data)
+        return
+    with pytest.raises(ValidationError) as error:
+        await use_case(OWNER, data)
+    assert error.value.code is ErrorCode.GATEWAY_NOTICE_AFTER_CHARGE
+
+
+async def test_a_notice_lead_lowered_below_the_stored_charge_lead_is_refused(
+    gateway_repository: GatewayRepository, uow: UnitOfWork, event_publisher
+) -> None:
+    use_case = UpdateGatewaySettingsUseCase(gateway_repository, event_publisher, uow)
+    yookassa = PaymentGatewayType.YOOKASSA
+    await use_case(
+        OWNER, UpdateGatewaySettingsDto(type=yookassa, values={"recurring_lead_hours": "20"})
+    )
+    with pytest.raises(ValidationError) as error:
+        await use_case(
+            OWNER,
+            UpdateGatewaySettingsDto(type=yookassa, values={"recurring_notice_lead_hours": "10"}),
+        )
+    assert error.value.code is ErrorCode.GATEWAY_NOTICE_AFTER_CHARGE
+
+
 async def test_a_gateway_being_set_up_may_be_saved_incomplete(
     gateway_repository: GatewayRepository, uow: UnitOfWork, event_publisher
 ) -> None:

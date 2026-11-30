@@ -612,25 +612,25 @@ ntf-customer-referral-attached = Пользователь присоединил
     .emoji = 🎉
 
 ntf-recurring-reason = { $reason ->
-    [admin_closed] ожидание платежа закрыто администратором
+    [admin_closed] ожидание платежа закрыто магазином
     [customer_disabled] клиент отключил автопродление
     [bank_declined] банк отклонил платёж
-    [insufficient_funds] недостаточно средств
+    [insufficient_funds] недостаточно средств на карте
     [issuer_unavailable] банк временно недоступен
     [payment_method_unavailable] способ оплаты временно недоступен
     [provider_unavailable] нет связи с платёжным сервисом
     [merchant_unavailable] магазину недоступно проведение платежей
     [provider_configuration_error] требуется исправить настройки платежа или чека
-    [provider_request_rejected] ЮKassa не приняла платёж с сохранённой карты: карту отклонили или в настройках магазина ошибка
-    [provider_rejected] платёжный сервис отклонил запрос
+    [provider_request_rejected] платёжный сервис не принял оплату сохранённой картой
+    [provider_rejected] платёжный сервис отклонил платёж
     [permission_revoked] разрешение на списания отозвано в платёжном сервисе
     [payment_method_restricted] сохранённый способ оплаты больше не действует
     [card_expired] истёк срок действия карты
-    [fraud_suspected] платёж заблокирован банком
-    [price_changed] цена превышает согласованный предел
+    [fraud_suspected] банк заблокировал платёж
+    [price_changed] цена тарифа превышает согласованный предел
     [subscription_changed] изменились условия подписки
     [shop_changed] изменился магазин для приёма платежей
-    [consent_required] требуется подтверждение условий автопродления
+    [consent_required] нужно заново принять условия автоплатежей
     [plan_unavailable] тариф недоступен для покупки
     [customer_email_required] для чека требуется адрес электронной почты
     [gateway_disabled] приём автоплатежей выключен магазином
@@ -639,11 +639,11 @@ ntf-recurring-reason = { $reason ->
     [pending_timeout] платёж слишком долго ожидает подтверждения
     [retries_exhausted] закончились повторные попытки оплаты
     [payment_method_not_saved] платёжный сервис не сохранил способ оплаты
-    [renewal_window_expired] истёк согласованный срок повторных списаний
+    [renewal_window_expired] истёк срок повторных списаний
     [refunded] платёж по подписке был возвращён
    *[other] возникла проблема с автоматической оплатой
     }
-ntf-recurring-payment-upcoming = Подписка #{ $subscription_id }: запланировано списание до { $amount } { $currency } в { $scheduled_at }.
+ntf-recurring-payment-upcoming = Подписка #{ $subscription_id }: запланировано списание { $amount } { $currency } в { $scheduled_at }.
     .title = Предстоящий автоплатёж
 ntf-recurring-payment-failed = Подписка #{ $subscription_id }, заказ #{ $order_id }: неудачная попытка #{ $attempt }, { $reason_text }.
     .title = Неудачный автоплатёж
@@ -651,7 +651,11 @@ ntf-recurring-payment-paused = Подписка #{ $subscription_id }: авто�
     .title = Автопродление требует внимания
 ntf-recurring-payment-exhausted = Подписка #{ $subscription_id }: автоматическое продление остановлено — { $reason_text }. Требуется ручная оплата.
     .title = Автоплатёж не выполнен
-ntf-customer-recurring-payment-upcoming = Для подписки #{ $subscription_id } запланировано автоматическое списание до { $money } в { $scheduled_at }. Проверьте баланс. Отменить будущие списания можно в настройках этой подписки в боте.
+ntf-customer-recurring-payment-upcoming =
+    { $has_plan_name ->
+        [yes] Подписка «{ $plan_name }»
+       *[no] Подписка #{ $subscription_id }
+    } продлится автоматически: { $scheduled_at } спишем { $money }. Если не хотите продлевать — выключите автопродление в карточке подписки.
     .title = Скоро автоматическое продление
 ntf-customer-recurring-payment-failed = Не удалось автоматически оплатить подписку: { $reason_text }. { $has_next_attempt ->
     [yes] Следующая попытка: { $next_attempt_at }.
@@ -686,9 +690,12 @@ payment-period = { $unit ->
     }
 }
 # auto-renewal terms the customer accepts; the accepted text is stored with the consent
-recurring-terms-summary = По вашему согласию — сохранение способа оплаты в ЮKassa и автоматические списания до { $amount } { $currency_symbol } за каждые { $days } дн., начиная за { $lead_hours } ч. до окончания подписки. Отключить будущие списания можно в настройках подписки в боте или в личном кабинете.
+recurring-terms-summary = Включите автопродление, чтобы не следить за сроком: спишем стоимость продления по текущей цене тарифа за { $lead_hours } ч. до окончания подписки. Предупредим за { $notice_hours } ч. Выключить можно в любой момент.
 recurring-terms-text =
-    - Текущая оплата: { $initial } { $currency_symbol }
+    { $has_initial ->
+        [yes] - Текущая оплата: { $initial } { $currency_symbol }
+       *[no] {""}
+    }
     - Продление: не более { $amount } { $currency_symbol } за каждые { $days } дн.
     - Списание: за { $lead_hours } ч. до окончания оплаченного периода
     - После отказа банка: повторы через { $retry_hours } ч. от первого отказа

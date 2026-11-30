@@ -151,20 +151,21 @@ confirm = Window(
             Format("{back_text}"), style=LabelIcon("back_text"), id="back", on_click=on_confirm_back
         ),
     ),
+    # a ListGroup hands its buttons {"data": <window data>, "item": ...}
     ListGroup(
         Button(
-            Format("{recurring_on_text}"),
-            style=LabelIcon("recurring_on_text"),
+            Format("{data[recurring_on_text]}"),
+            style=LabelIcon("data", "recurring_on_text"),
             id="recurring_on",
             on_click=on_recurring_choice,
-            when="recurring_on",
+            when=F["data"]["recurring_on"],
         ),
         Button(
-            Format("{recurring_off_text}"),
-            style=LabelIcon("recurring_off_text"),
+            Format("{data[recurring_off_text]}"),
+            style=LabelIcon("data", "recurring_off_text"),
             id="recurring_off",
             on_click=on_recurring_choice,
-            when="recurring_off",
+            when=F["data"]["recurring_off"],
         ),
         id="recurring_choice",
         item_id_getter=lambda item: item["id"],

@@ -30,6 +30,7 @@ def upgrade() -> None:
         sa.Column("telegram_id", sa.BigInteger()),
         sa.Column("event_id", sa.String(128)),
         sa.Column("ip_address", sa.String(45)),
+        sa.Column("prechecked", sa.Boolean(), server_default=sa.false(), nullable=False),
         sa.Column("terms", postgresql.JSONB(), nullable=False),
         sa.Column(
             "accepted_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False

@@ -134,7 +134,7 @@ class RecurringReservation:
                 source, subscription, new_snapshot, quote.final_price, terms
             ):
                 return
-            if not await self._cycle_due(current, subscription.expire_at, terms):
+            if not await self._cycle_due(current, subscription.expire_at, terms, quote.final_price):
                 return
             order = await self._transactions.create(
                 CreateTransactionDto(
@@ -248,7 +248,11 @@ class RecurringReservation:
         return True
 
     async def _cycle_due(
-        self, mandate: RecurringPaymentDto, expire_at: datetime, terms: RecurringTerms
+        self,
+        mandate: RecurringPaymentDto,
+        expire_at: datetime,
+        terms: RecurringTerms,
+        amount: Decimal,
     ) -> bool:
         now = datetime_now()
         scheduled = expire_at - timedelta(minutes=terms.lead_minutes)
@@ -256,7 +260,7 @@ class RecurringReservation:
             notice_lead = (await self._checks.policy()).notice_lead_minutes
             if now >= expire_at - timedelta(minutes=notice_lead):
                 await self._lifecycle.notify_upcoming(
-                    mandate.subscription_id, expire_at, terms, scheduled
+                    mandate.subscription_id, expire_at, terms, scheduled, amount
                 )
             await self._lifecycle.defer(mandate.subscription_id, scheduled)
             return False
@@ -270,5 +274,7 @@ class RecurringReservation:
             if deadline is not None and now < deadline:
                 await self._lifecycle.defer(mandate.subscription_id, deadline)
                 return False
-        await self._lifecycle.notify_upcoming(mandate.subscription_id, expire_at, terms, scheduled)
+        await self._lifecycle.notify_upcoming(
+            mandate.subscription_id, expire_at, terms, scheduled, amount
+        )
         return True

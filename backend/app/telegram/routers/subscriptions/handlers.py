@@ -52,6 +52,8 @@ _RESET_DISABLED_CODES: Final[frozenset[ErrorCode]] = frozenset(
 # set by the menu's own "Devices" button, so "back" returns there
 DEVICES_FROM_MENU_KEY: Final[str] = "devices_from_menu"
 SELECTED_HWID_KEY: Final[str] = "selected_hwid"
+# turning auto-renewal off is a second step: the card first says what the customer gives up
+AUTO_RENEW_CONFIRM_OFF_KEY: Final[str] = "auto_renew_confirm_off"
 
 
 @inject
@@ -84,6 +86,15 @@ async def on_auto_renew_terms(
     await callback.answer()
 
 
+async def on_auto_renew_off_step(
+    callback: CallbackQuery, widget: Button, dialog_manager: DialogManager
+) -> None:
+    if widget.widget_id == "auto_renew_off":
+        dialog_manager.dialog_data[AUTO_RENEW_CONFIRM_OFF_KEY] = True
+    else:
+        dialog_manager.dialog_data.pop(AUTO_RENEW_CONFIRM_OFF_KEY, None)
+
+
 @inject
 async def on_auto_renew(
     callback: CallbackQuery,
@@ -97,8 +108,9 @@ async def on_auto_renew(
     subscription_id = selected_subscription_id(dialog_manager)
     if subscription_id is None:
         return
-    if widget.widget_id not in {"auto_renew_on", "auto_renew_off"}:
+    if widget.widget_id not in {"auto_renew_on", "auto_renew_off_confirm"}:
         return
+    dialog_manager.dialog_data.pop(AUTO_RENEW_CONFIRM_OFF_KEY, None)
     if widget.widget_id == "auto_renew_on":
         terms_id = dialog_manager.dialog_data.get("auto_renew_terms_id")
         if terms_id is None or dialog_manager.item_id != consent_callback_id(terms_id):  # type: ignore[attr-defined]

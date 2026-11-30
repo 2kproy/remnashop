@@ -114,6 +114,8 @@ class RecurringTermsTextDto:
 class CheckoutRecurringTermsDto:
     # None where the method or the plan offers no auto-renewal
     terms: Optional[RecurringTerms]
+    # the box starts ticked; the customer may untick it
+    prechecked: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)

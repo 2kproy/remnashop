@@ -1791,7 +1791,8 @@
         "verify_ip": "Accept notifications only from YooKassa addresses. If a proxy in front of the server (e.g. Cloudflare) hides the real IP, set up real IP forwarding (realip) in the reverse proxy; turn off only if that isn’t possible.",
         "cabinet_shop_enabled": "Web cabinet payments go to their own shop; the bot and the Mini App keep the main one. Each order is checked in the shop it was paid into, so keep a shop’s ID and key here while its orders can still be refunded.",
         "relay_enabled": "Every channel pays through one paygate relay, which holds its shop’s key; the shop fields aren’t used for new payments. Set paygate’s FORWARD_URL to the webhook URL above: its notifications are checked by signature instead of the YooKassa IP.",
-        "payment_mode": "Single payments do not enable auto-renewal. Recurring only requires separate customer consent before payment. Single + recurring lets customers choose whether to enable auto-renewal. Enable recurring payments for the shop in YooKassa first."
+        "payment_mode": "Single payments do not enable auto-renewal. Recurring only requires separate customer consent before payment. Single + recurring lets customers choose whether to enable auto-renewal. Enable recurring payments for the shop in YooKassa first.",
+        "recurring_consent_prechecked": "The auto-renewal consent box at checkout starts ticked; the customer can untick it. A pre-ticked consent to further charges may breach consumer protection law and YooKassa’s rules — turn on at your own risk."
       },
       "title": "Payment gateways",
       "description": "Configure payment gateways and their availability to customers",
@@ -1863,7 +1864,8 @@
         "recurring_lead_hours": "Charge before expiry",
         "recurring_retry_minutes": "Retry after a provider error",
         "recurring_max_overdue_hours": "Stop retrying after expiry",
-        "recurring_notice_lead_hours": "Notice before charge"
+        "recurring_notice_lead_hours": "Notice before charge",
+        "recurring_consent_prechecked": "Auto-renewal box ticked in advance"
       },
       "choices": {
         "payment_mode": {
@@ -5020,6 +5022,7 @@
     "RECURRING_CONSENT_REQUIRED": "This payment method requires separate consent to auto-renewal.",
     "GATEWAY_FIELD_INVALID_CHOICE": "Select an available payment mode.",
     "GATEWAY_FIELD_OUT_OF_RANGE": "The value is outside the allowed range.",
+    "GATEWAY_NOTICE_AFTER_CHARGE": "The auto-renewal notice must come no later than the charge: its lead can't be shorter than the charge lead.",
     "RECURRING_PAYMENT_IN_PROGRESS": "An automatic renewal payment for this subscription is already in progress.",
     "RECURRING_TERMS_CHANGED": "The auto-renewal terms changed. Review and confirm them again.",
     "RECURRING_NOT_AVAILABLE": "Auto-renewal isn’t available for this subscription.",

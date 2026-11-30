@@ -50,6 +50,7 @@ from app.telegram.routers.purchase.handlers import (
     PAYMENT_URL_KEY,
     PLAN_CODE_KEY,
     RECURRING_ACCEPTED_KEY,
+    RECURRING_DECLINED_KEY,
     RECURRING_TERMS_KEY,
     catalog_query,
     checkout_data,
@@ -357,9 +358,11 @@ async def confirm_getter(
     traffic_limit: object = plan.traffic_limit if plan is not None else ""
     device_limit: object = plan.device_limit if plan is not None else ""
     terms = None
+    prechecked = False
     if data.get("recurring_available") and plan is not None:
         try:
-            terms = (await get_recurring_terms(user, checkout_data(dialog_manager))).terms
+            offer = await get_recurring_terms(user, checkout_data(dialog_manager))
+            terms, prechecked = offer.terms, offer.prechecked
         except AppError:
             terms = None
     previous = data.get(RECURRING_TERMS_KEY, {})
@@ -369,6 +372,9 @@ async def confirm_getter(
         data[RECURRING_TERMS_KEY] = terms.model_dump(mode="json")
         data["prices"][data["currency"]] = str(terms.initial_amount)
         data.setdefault("base_prices", {})[data["currency"]] = str(terms.amount_limit)
+        if prechecked and not data.get(RECURRING_DECLINED_KEY):
+            # the shop starts the box ticked: these terms, until the customer unticks it
+            data.setdefault(RECURRING_ACCEPTED_KEY, terms.terms_id)
     accepted = bool(terms and data.get(RECURRING_ACCEPTED_KEY) == terms.terms_id)
     notices = [html.escape(terms.summary)] if terms else []
     if data.get("recurring_required") and Decimal(data["prices"][data["currency"]]) > 0:
@@ -411,7 +417,8 @@ async def confirm_getter(
             type_notice=_type_notice(runner, purchase_type, data),
             plan_changed_notice=_plan_changed_notice(runner, plan, renewed) if plan else "",
             terms_notice=terms_notice,
-            recurring_notice=TrustedHtml("\n".join(notices)),
+            # the summary, then each warning after a blank line
+            recurring_notice=TrustedHtml("\n\n".join(notices)),
         ),
         "recurring_choices": [{"id": consent_callback_id(terms.terms_id)}] if terms else [],
         "recurring_on": terms is not None and not accepted,

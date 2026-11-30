@@ -4,6 +4,7 @@ from typing import Final, Optional, Union
 from app.core.constants import DATE_FORMAT, DATETIME_FORMAT, GB_TO_BYTES, MB_TO_BYTES
 from app.core.enums import Locale
 from app.core.utils.money import format_money
+from app.modules.recurring_payments import RecurringPaymentUpcomingEvent
 from app.modules.subscriptions import (
     SubscriptionChangedEvent,
     SubscriptionGraceStartedEvent,
@@ -12,9 +13,13 @@ from app.modules.subscriptions import (
 )
 
 _MB_PER_GB: Final[int] = GB_TO_BYTES // MB_TO_BYTES
-# the text names the plan the subscription now has
+# the text names the plan the subscription has
 NAMES_PLAN: Final[frozenset[str]] = frozenset(
-    {SubscriptionGrantedEvent.__name__, SubscriptionChangedEvent.__name__}
+    {
+        SubscriptionGrantedEvent.__name__,
+        SubscriptionChangedEvent.__name__,
+        RecurringPaymentUpcomingEvent.__name__,
+    }
 )
 
 

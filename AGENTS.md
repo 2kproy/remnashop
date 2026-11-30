@@ -172,7 +172,7 @@ Search the module and `app/core` first. Often re-implemented: `subscriptions.get
 
 ### Customer consent and contractual text
 
-- Consent to future charges (auto-renewal, a saved card) is explicit, off by default and separate from accepting the offer.
+- Consent to future charges (auto-renewal, a saved card) is explicit, off by default and separate from accepting the offer. Starting its box ticked is the shop owner's setting, off by default; the customer can always untick it.
 - Making a purchase conditional on such consent is the shop owner's business decision, never a default.
 - Text a customer agrees to is editable by the shop owner (`legal` documents or translation keys), never a Python string; the exact text shown is stored with the consent.
 - A customer-facing change covers the bot and the web cabinet (separate repository), or degrades to "unchanged" where it isn't implemented — never to "broken".

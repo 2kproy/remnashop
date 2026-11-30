@@ -474,15 +474,24 @@ frg-purchase-change-unlimited-notice = { $kind ->
     }
 frg-purchase-change-credit-days-notice = <i>⚠️ Текущая подписка будет <u>заменена</u> выбранным тарифом. За неиспользованную часть оплаты к новому сроку добавится <b>{ $days }</b>.</i>
 frg-purchase-terms-notice = <i>Оплачивая, вы принимаете условия — /terms</i>
-frg-subscription-recurring = <b>Автопродление включено</b>: до { $amount } { $currency } за каждые { $days } дней. Отключите его кнопкой ниже, чтобы прекратить будущие списания.
-frg-subscription-recurring-off = <b>Автопродление отключено</b>. Включение разрешит автоматические списания до { $amount } { $currency } за каждые { $days } дней перед окончанием подписки.
-frg-subscription-recurring-paused = <b>Автопродление приостановлено</b>: сейчас автоматические списания недоступны. Ваш выбор сохранён; отказаться от автопродления можно кнопкой ниже.
+frg-subscription-recurring = <b>Автопродление включено</b>
+frg-subscription-recurring-off = <b>Автопродление отключено</b>
+frg-subscription-recurring-paused = <b>Автопродление приостановлено</b>
 btn-recurring =
-    .consent-off = [ ] Автопродление
-    .consent-on = [x] Автопродление
-    .terms = Условия списания
-    .enable = Согласен, включить автопродление
-    .disable = Отключить автопродление
+    .consent-off = Автопродление: выключено
+    .consent-off-icon = ⬜
+    .consent-on = Автопродление: включено
+    .consent-on-icon = ✅
+    .terms = Условия автоплатежей
+    .terms-icon = 📄
+    .enable = Автопродление: выключено
+    .enable-icon = ⬜
+    .disable = Автопродление: включено
+    .disable-icon = ✅
+    .keep = Оставить автопродление
+    .keep-icon = ✅
+    .disable-anyway = Всё равно выключить
+    .disable-anyway-icon = ❌
 ntf-recurring =
     .consent-required = Для оплаты через ЮKassa подтвердите согласие на автопродление или выберите другой способ оплаты.
     .terms-changed = Условия оплаты или автопродления изменились. Выберите срок и подтвердите согласие заново.
@@ -720,15 +729,20 @@ btn-inline-invite =
     .start = Присоединиться
     .start-icon = 🚀
 
-frg-purchase-recurring-required = Этот способ оплаты доступен только с автопродлением. Перед оплатой ознакомьтесь с условиями и отдельно подтвердите согласие.
+frg-purchase-recurring-required = Этот способ оплаты работает только с автопродлением: включите его, чтобы оплатить.
 
-frg-subscription-recurring-retrying = <b>Автопродление включено, ожидается повторная оплата</b>: до { $amount } { $currency } за каждые { $days } дней.
-frg-subscription-recurring-pending = <b>Автоплатёж обрабатывается</b>. Ожидается подтверждение от ЮKassa. Отключение остановит новые списания; отправленный платёж может завершиться.
-frg-subscription-recurring-in-flight = <b>Автоплатёж отправлен в ЮKassa</b> и может завершиться. Отключение автопродления останавливает только следующие списания.
+frg-subscription-recurring-retrying = <b>Автоплатёж не прошёл</b>
+frg-subscription-recurring-keep =
+    <b>Выключить автопродление?</b>
+    Пока автопродление включено, подписка продлевается сама — не нужно следить за сроком, а перед списанием придёт уведомление с суммой.
+    Без него доступ отключится { $expire_at }, если не продлить подписку вручную.
+frg-subscription-recurring-pending = <b>Автоплатёж обрабатывается</b>. Ждём подтверждения от банка. Выключение автопродления не отменит этот платёж, только следующие.
+frg-subscription-recurring-in-flight = <b>Автоплатёж обрабатывается</b>. Ждём подтверждения от банка. Выключение автопродления не отменит этот платёж, только следующие.
 frg-subscription-recurring-reason = Причина: { $reason }.
-frg-subscription-recurring-next-retry = Следующая попытка оплаты: { $when }.
+frg-subscription-recurring-next-retry = Мы попробуем снова { $when }. Можно не ждать и продлить подписку вручную.
+frg-subscription-recurring-next-payment = Следующее списание: { $when }.
 frg-subscription-recurring-next-check = Следующая проверка платежа: { $when }.
 
-frg-purchase-recurring-preserved = Разовая оплата не отменяет ранее подключённое автопродление. Отключить его можно в настройках подписки.
+frg-purchase-recurring-preserved = Разовая оплата не отменяет ранее подключённое автопродление. Выключить его можно в карточке подписки.
 
-frg-purchase-recurring-plan-change = При смене тарифа автопродление прежней подписки отключается. Для нового тарифа требуется отдельное согласие.
+frg-purchase-recurring-plan-change = При смене тарифа автопродление прежней подписки отключается. Для нового тарифа нужно отдельное согласие.

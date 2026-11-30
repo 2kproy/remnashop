@@ -122,7 +122,11 @@ def apply_set_pending(
 
 
 def apply_upcoming(
-    mandate: RecurringPaymentDto, expire_at: datetime, terms: RecurringTerms, scheduled_at: datetime
+    mandate: RecurringPaymentDto,
+    expire_at: datetime,
+    terms: RecurringTerms,
+    scheduled_at: datetime,
+    amount: Decimal,
 ) -> MandateEffects:
     effects = MandateEffects()
     if mandate.upcoming_notified_for == expire_at:
@@ -133,7 +137,8 @@ def apply_upcoming(
         RecurringPaymentUpcomingEvent(
             user_id=terms.user_id,
             subscription_id=mandate.subscription_id,
-            amount=str(terms.amount_limit),
+            # the price the charge will take, not the cap the customer agreed to
+            amount=str(amount),
             currency=terms.currency,
             scheduled_at=scheduled_at.isoformat(),
         )

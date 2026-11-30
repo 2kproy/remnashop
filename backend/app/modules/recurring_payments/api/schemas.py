@@ -57,6 +57,8 @@ class RecurringTermsResponse(ResponseModel):
 class CheckoutRecurringTermsResponse(ResponseModel):
     # null where the method or the plan offers no auto-renewal
     terms: Optional[RecurringTermsResponse]
+    # the box starts ticked; the customer may untick it
+    prechecked: bool
 
 
 class RecurringPaymentStateResponse(ResponseModel):

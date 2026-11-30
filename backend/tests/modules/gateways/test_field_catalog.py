@@ -189,7 +189,7 @@ def test_gateway_values_read_back_settings_but_never_secrets() -> None:
     assert "live-secret" not in values.values() and "api_key" not in values
 
 
-def test_yookassa_recurring_timings_are_hidden_in_single_payment_mode() -> None:
+def test_yookassa_recurring_settings_are_hidden_in_single_payment_mode() -> None:
     fields = {f.key: f for f in GATEWAY_FIELD_CATALOG[PaymentGatewayType.YOOKASSA]}
     hidden = {key for key, f in fields.items() if f.hidden_when == ("payment_mode", "single")}
     assert hidden == {
@@ -197,7 +197,9 @@ def test_yookassa_recurring_timings_are_hidden_in_single_payment_mode() -> None:
         "recurring_retry_minutes",
         "recurring_max_overdue_hours",
         "recurring_notice_lead_hours",
+        "recurring_consent_prechecked",
     }
+    assert fields["recurring_consent_prechecked"].default == "false"
     assert fields["payment_mode"].hidden_when is None
 
 

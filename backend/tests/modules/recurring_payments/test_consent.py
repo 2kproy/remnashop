@@ -6,11 +6,15 @@ from sqlalchemy import delete, update
 
 from app.core.db.models import RecurringConsent, RecurringPayment, User
 from app.core.enums import (
+    Currency,
+    PaymentGatewayType,
     PurchaseChannel,
+    PurchaseType,
 )
 from app.core.exceptions import ValidationError
 from app.core.utils.time import datetime_now
 from app.modules.account_merge.repository import AccountMergeRepository
+from app.modules.recurring_payments.checkout import RecurringCheckoutConsent
 from app.modules.recurring_payments.dto import (
     SetRecurringPaymentDto,
 )
@@ -18,6 +22,7 @@ from app.modules.recurring_payments.repository import RecurringPaymentRepository
 from app.modules.recurring_payments.usecases.wipe_stale_payment_methods import (
     WipeStalePaymentMethodsUseCase,
 )
+from app.modules.transactions import CreateCheckoutDto
 from app.modules.users.dto import CreateUserDto
 from tests.modules.recurring_payments.harness import (
     manual_renewal,
@@ -203,3 +208,42 @@ async def test_wipe_after_30_days_only(case, session, uow) -> None:
         row.pending_transaction_id = None
     await use_case.system()
     assert (await repository.get(case.subscription.id)).payment_method_id is None
+
+
+@pytest.mark.parametrize(
+    ("purchase_type", "enabled", "customer_disabled", "expected"),
+    [
+        (PurchaseType.NEW, True, False, True),
+        (PurchaseType.RENEW, False, False, True),
+        # the customer's own choice on the subscription stands
+        (PurchaseType.RENEW, False, True, False),
+        (PurchaseType.RENEW, True, False, False),
+        (PurchaseType.CHANGE, True, False, False),
+    ],
+)
+async def test_the_shop_starts_the_box_ticked_only_where_the_customer_has_not_chosen(
+    case, session, uow, purchase_type, enabled, customer_disabled, expected
+):
+    async with uow:
+        await session.execute(
+            update(RecurringPayment)
+            .where(RecurringPayment.subscription_id == case.subscription.id)
+            .values(enabled=enabled, customer_disabled=customer_disabled)
+        )
+    checkout = RecurringCheckoutConsent(case.repository, case.lifecycle, texts=None)  # type: ignore[arg-type]
+    data = CreateCheckoutDto(
+        plan_id=1,
+        duration_days=30,
+        currency=Currency.RUB,
+        purchase_type=purchase_type,
+        channel=PurchaseChannel.BOT,
+        gateway_type=PaymentGatewayType.YOOKASSA,
+        in_telegram=True,
+        target_subscription_id=case.subscription.id,
+    )
+    on = {"payment_mode": "both", "recurring_consent_prechecked": "true"}
+    async with uow:
+        assert await checkout.starts_ticked(case.user.id, data, on) is expected
+        # off in the shop, or someone else's subscription
+        assert not await checkout.starts_ticked(case.user.id, data, {"payment_mode": "both"})
+        assert await checkout.starts_ticked(case.user.id + 1000, data, on)
