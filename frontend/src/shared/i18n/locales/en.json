@@ -1755,7 +1755,7 @@
         "PAY_2328": "Defaults to RUB."
       },
       "apiUrlHints": {
-        "HELEKET": "Default: https://api.heleket.com. If it is unreachable, use https://api.heleket.hk. Leave blank for the default."
+        "HELEKET": "Defaults to https://api.heleket.com. If it is unreachable, enter https://api.heleket.hk."
       },
       "channels": {
         "title": "Availability channels",

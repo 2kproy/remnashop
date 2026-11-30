@@ -73,7 +73,9 @@ async def test_create_payment_signs_the_body_and_stores_the_uuid(
     assert intent.provider_payment_id == "u-1"
 
 
-@pytest.mark.parametrize("api_url", ["https://api.heleket.hk", "https://api.heleket.hk/"])
+@pytest.mark.parametrize(
+    "api_url", ["https://api.heleket.hk", "https://api.heleket.hk/", " https://api.heleket.hk/ "]
+)
 async def test_heleket_calls_the_api_url_from_its_settings(api_url: str) -> None:
     http = HttpRecorder(
         json_response({"state": 0, "result": {"uuid": "u-1", "url": "https://pay/1"}}),

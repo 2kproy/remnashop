@@ -1839,7 +1839,7 @@
         "PAY_2328": "Если пусто — RUB."
       },
       "apiUrlHints": {
-        "HELEKET": "Стандартный адрес — https://api.heleket.com. Если он недоступен, укажите https://api.heleket.hk. Пустое поле — стандартный адрес."
+        "HELEKET": "Если пусто — https://api.heleket.com. Если он недоступен, укажите https://api.heleket.hk."
       },
       "channels": {
         "title": "Каналы доступности",

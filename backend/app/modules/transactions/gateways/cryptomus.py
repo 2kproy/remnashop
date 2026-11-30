@@ -43,7 +43,6 @@ class CryptomusGateway(PaymentGateway[CryptomusSettings]):
 
     @property
     def api_base(self) -> str:
-        """The address the API calls go to."""
         return self.API_BASE
 
     def _sign(self, body: bytes) -> str:

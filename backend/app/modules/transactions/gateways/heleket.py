@@ -11,6 +11,6 @@ class HeleketGateway(CryptomusGateway):
 
     @property
     def api_base(self) -> str:
-        # the dashboard's address, saved as a base URL (no query or fragment)
+        # checked as a base URL when saved: no query or fragment to cut
         api_url = cast(HeleketSettings, self.settings).api_url
-        return api_url.rstrip("/") if api_url else self.API_BASE
+        return api_url.strip().rstrip("/") if api_url else self.API_BASE

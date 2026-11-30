@@ -206,9 +206,8 @@ class CryptomusSettings(GatewaySettings):
 
 
 class HeleketSettings(CryptomusSettings):
-    # blank: the default address; Heleket moves its API between domains (api.heleket.hk).
-    # Not run through the SSRF guard, like YooKassa's relay_url: only an admin with
-    # GATEWAYS_UPDATE sets it
+    # api.heleket.com doesn't resolve from some hosts; blank keeps it.
+    # No SSRF guard: only an admin with GATEWAYS_UPDATE sets it
     api_url: Optional[HttpsUrlStr] = None
 
 

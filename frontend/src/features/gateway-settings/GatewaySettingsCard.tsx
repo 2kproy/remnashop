@@ -335,6 +335,16 @@ export function GatewaySettingsCard({
     </Field>
   );
 
+  const fieldHint = (field: GatewayFieldSpec) => {
+    if (field.key === "currency" && CURRENCY_HINT_GATEWAYS.has(gateway.type)) {
+      return t(`settings.gateways.currencyHints.${gateway.type}` as ParseKeys);
+    }
+    if (field.key === "api_url" && API_URL_HINT_GATEWAYS.has(gateway.type)) {
+      return t(`settings.gateways.apiUrlHints.${gateway.type}` as ParseKeys);
+    }
+    return undefined;
+  };
+
   const renderValueField = (field: GatewayFieldSpec) => {
     // once configured, a blank field keeps the stored value
     const waived = field.required_unless !== null && isGroupOn(field.required_unless);
@@ -365,13 +375,7 @@ export function GatewaySettingsCard({
         label={t(`settings.gateways.fields.${field.key}` as ParseKeys)}
         htmlFor={inputProps.id}
         required={mustFill}
-        info={
-          field.key === "currency" && CURRENCY_HINT_GATEWAYS.has(gateway.type)
-            ? t(`settings.gateways.currencyHints.${gateway.type}` as ParseKeys)
-            : field.key === "api_url" && API_URL_HINT_GATEWAYS.has(gateway.type)
-              ? t(`settings.gateways.apiUrlHints.${gateway.type}` as ParseKeys)
-              : undefined
-        }
+        info={fieldHint(field)}
       >
         {field.kind === "secret" ? (
           // "off" is ignored on password fields: the browser would offer the admin's saved password
